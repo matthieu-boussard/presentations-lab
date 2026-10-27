@@ -1,0 +1,10 @@
+media/
+slides/
+*.html
+*_assets/
+__pycache__/
+.DS_Store
+
+# les rendus publiés (suivis via Git LFS) sont conservés
+!renders/
+!renders/**
