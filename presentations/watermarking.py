@@ -274,7 +274,7 @@ class Watermarking(CraftSlide):
         self.s15c_kgw_detection()
         self.s16_criteres()
         self.s18_vllm_schema()
-        self.s19_gumbel_insertion()
+        self.s18b_vllm_detection()
         self.s20_gumbel_detection()
         self.s21_deployeur()
         self.s22_limites()
@@ -1303,84 +1303,123 @@ class Watermarking(CraftSlide):
                               "pseudo-aléatoire indexée par la clé, le contexte et le token. Détection : clé + "
                               "tokenizer. Avec le décodage spéculatif, vLLM utilise deux clés.")
 
-    # ---- 19 -----------------------------------------------------------------------------------------------
-    def s19_gumbel_insertion(self):
-        self.stage("Remplacer le hasard par un hasard signé", kicker="Gumbel-max trick · 1/2 Insertion")
-        steps = VGroup(
-            numbered(1, "Une graine par position", "Clé secrète + les 4 derniers tokens générés.", 6.2, 15),
-            numbered(2, "Un nombre r par token candidat", "Une fonction pseudo-aléatoire donne à chaque mot un r "
-                     "entre 0 et 1.", 6.2, 15),
-            numbered(3, "On choisit le meilleur compromis", "token = argmax r^(1/p), p : la probabilité du modèle.",
-                     6.2, 15),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.38).move_to([LFT, 0.45, 0], aligned_edge=LEFT)
-        nd = para("Sans distorsion : sur l'ensemble des clés possibles, chaque token sort exactement avec sa "
-                  "probabilité p.", 14, 5.8, GREY_NAVY).move_to([LFT, -2.75, 0], aligned_edge=LEFT)
+    # ---- détection d'un texte tatoué par Gumbel-max, animée -------------------------------------------------
+    def s18b_vllm_detection(self):
+        self.stage("Retrouver la signature dans un texte", kicker="En pratique · Détection Gumbel-max")
+        self.add(source("Source : blog vLLM, 24 sept. 2026"))
+        lab = tag_soft("Détection · hors ligne, sans le modèle", False, 13).move_to([LFT, TOP - 0.1, 0],
+                                                                                     aligned_edge=UL)
+        self.play(FadeIn(lab))
+        rows = [("Texte A", ["Le", "chat", "dort", "sur", "le", "lit", "près", "de", "la", "fenêtre"],
+                 [0.97, 0.88, 0.99, 0.93, 0.71, 0.96, 0.90, 0.98, 0.85, 0.95], 1.35, BRIGHT_PURPLE),
+                ("Texte B", ["Mon", "chat", "passe", "ses", "journées", "à", "dormir", "sur", "le", "canapé"],
+                 [0.31, 0.77, 0.12, 0.55, 0.90, 0.42, 0.08, 0.63, 0.27, 0.49], -0.85, GREY_TEXT)]
+        hb = 0.75                                      # hauteur d'une barre r = 1
+        # boîte PRF : la seule chose dont le détecteur a besoin, avec la clé
+        prf = VGroup(panel(2.5, 1.25, LAVANDE, BRIGHT_PURPLE), VGroup(head("Bruit recalculé", 16),
+                     body("PRF(clé, 4 derniers\ntokens, token)", 12, GREY_NAVY)).arrange(DOWN, buff=0.08))
+        prf[1].move_to(prf[0])
+        prf.move_to([RGT - 1.25, 0.95, 0])
+        kk = key_icon(0.45).next_to(prf, UP, buff=0.15)
+        self.play(FadeIn(prf, shift=LEFT * 0.1), FadeIn(kk, shift=DOWN * 0.1))
 
-        # graphe à droite
-        ox, oy, H = 0.9, -1.45, 2.8
-        title = body("« Dans le jardin, j'ai vu un… »", 17, TEXT).move_to([ox, 1.95, 0], aligned_edge=LEFT)
-        toks = [("chat", 0.50, 0.30), ("chien", 0.30, 0.80), ("oiseau", 0.15, 0.95), ("poisson", 0.05, 0.60)]
-        bw, gap = 0.9, 0.55
-        axis = Line([ox - 0.1, oy, 0], [ox + 4 * (bw + gap), oy, 0], color=TEXT, stroke_width=1.5)
-        labels = VGroup(*[body(t, 16, TEXT).move_to([ox + i * (bw + gap) + bw / 2, oy - 0.3, 0])
-                          for i, (t, _, _) in enumerate(toks)])
-        mode = body("p (modèle)", 15, GREY_NAVY).move_to([ox + 4 * (bw + gap) - 0.2, 1.4, 0], aligned_edge=RIGHT)
-
-        def bars_for(vals, color):
-            g = VGroup()
-            for i, v in enumerate(vals):
-                h_ = max(H * v, 0.02)
-                g.add(Rectangle(width=bw, height=h_, fill_color=color, fill_opacity=1, stroke_width=0)
-                      .move_to([ox + i * (bw + gap) + bw / 2, oy, 0], aligned_edge=DOWN))
-            return g
-
-        def vals_for(vals, fmt):
-            return VGroup(*[body(fmt(v), 15, TEXT).next_to([ox + i * (bw + gap) + bw / 2, oy + max(H * v, 0.02), 0],
-                                                           UP, buff=0.08) for i, v in enumerate(vals)])
-
-        ps = [p for _, p, _ in toks]
-        rs = [r for _, _, r in toks]
-        sc = [r ** (1 / p) for _, p, r in toks]
-        bp = bars_for(ps, "#B2B2FF")
-        vp = vals_for(ps, lambda v: f"{v:.2f}".replace(".", ","))
-        self.play(FadeIn(steps[0], shift=UP * 0.1), FadeIn(title), Create(axis), FadeIn(labels))
-        self.play(LaggedStart(*[GrowFromEdge(b, DOWN) for b in bp], lag_ratio=0.15), FadeIn(vp), FadeIn(mode),
-                  run_time=1.0)
+        built = []
+        for ri, (name, words, rs, ty, col) in enumerate(rows):
+            tg = tag_soft(name, ri == 0, 13).move_to([LFT, ty, 0], aligned_edge=LEFT)
+            tiles = VGroup(*[box_text(w, 13, None, BLANC, RULE, h=0.38) for w in words]).arrange(RIGHT, buff=0.08)
+            tiles.move_to([LFT + 1.35, ty, 0], aligned_edge=LEFT)
+            base_y = ty - 1.1
+            base = Line([tiles.get_left()[0], base_y, 0], [tiles.get_right()[0], base_y, 0], color=RULE,
+                        stroke_width=1.5)
+            one = DashedLine([tiles.get_left()[0], base_y + hb, 0], [tiles.get_right()[0], base_y + hb, 0],
+                             color=RULE, dash_length=0.06, stroke_width=1)
+            rl = body("r = 1", 11, GREY_TEXT).next_to(one, LEFT, buff=0.12)
+            self.play(FadeIn(tg), LaggedStart(*[FadeIn(t) for t in tiles], lag_ratio=0.04), Create(base),
+                      Create(one), FadeIn(rl), run_time=0.8)
+            bars = VGroup()
+            win = None
+            for i, (t, r) in enumerate(zip(tiles, rs)):
+                bar = Rectangle(width=t.width * 0.55, height=max(r * hb, 0.02), fill_color=col, fill_opacity=1,
+                                stroke_width=0).move_to([t.get_center()[0], base_y, 0], aligned_edge=DOWN)
+                bars.add(bar)
+                ctx = VGroup(*tiles[max(0, i - 4):i]) if i else VGroup(t)
+                new_win = SurroundingRectangle(ctx, color=BRIGHT_PURPLE, buff=0.05, corner_radius=0.06,
+                                               stroke_width=2)
+                cur = SurroundingRectangle(t, color=col, buff=0.03, corner_radius=0.06, stroke_width=3)
+                slow = ri == 0 and i in (4, 5)
+                rt = 0.5 if slow else 0.14
+                if win is None:
+                    win = new_win
+                    self.play(Create(win), Create(cur), run_time=0.3)
+                else:
+                    self.play(Transform(win, new_win), FadeIn(cur), run_time=rt)
+                if slow:
+                    pulse = Dot(win.get_top(), radius=0.07, color=BRIGHT_PURPLE)
+                    self.play(pulse.animate.move_to(prf.get_left()), run_time=0.5)
+                    self.play(Indicate(prf[0], color=BRIGHT_PURPLE, scale_factor=1.04), FadeOut(pulse), run_time=0.4)
+                    rv = body(f"r = {r:.2f}".replace(".", ","), 12, col, weight=BOLD).next_to(prf, DOWN, buff=0.1)
+                    self.play(FadeIn(rv), run_time=0.25)
+                    self.play(rv.animate.move_to(bar.get_top() + UP * 0.15).scale(0.85), GrowFromEdge(bar, DOWN),
+                              run_time=0.5)
+                    self.play(FadeOut(rv), run_time=0.2)
+                else:
+                    self.play(GrowFromEdge(bar, DOWN), run_time=rt)
+                self.remove(cur)
+            self.play(FadeOut(win), run_time=0.2)
+            built.append((tiles, bars, rs, col, base_y))
+            if ri == 0:
+                exp = body("Le token écrit est celui qui avait reçu le plus gros bruit : son r recalculé est "
+                           "proche de 1.", 14, BRIGHT_PURPLE, weight=MEDIUM).move_to([LFT, -0.1, 0], aligned_edge=LEFT)
+                self.play(FadeIn(exp))
+                self.next_slide()
+                self.play(FadeOut(exp), run_time=0.3)
+        exp2 = body("Sans la clé, rien ne lie le texte au bruit : les r tombent au hasard entre 0 et 1.", 14,
+                    GREY_NAVY).move_to([LFT, -2.6, 0], aligned_edge=LEFT)
+        self.play(FadeIn(exp2))
         self.next_slide()
 
-        # étape 2 : la clé distribue des r
-        self.play(FadeIn(steps[1], shift=UP * 0.1))
-        k = key_icon(0.5).move_to([ox + 0.2, 1.45, 0])
-        rlab = VGroup(*[VGroup(panel(0.8, 0.42, LAVANDE, BRIGHT_PURPLE, radius=0.08),
-                               body(f"r = {r:.2f}".replace(".", ","), 13, KICKER))
-                        for r in rs])
-        for i, g in enumerate(rlab):
-            g[1].move_to(g[0])
-            g.move_to([ox + i * (bw + gap) + bw / 2, oy - 0.78, 0])
-        self.play(FadeIn(k, shift=DOWN * 0.1))
-        # « tirage » : valeurs qui défilent puis se figent
-        shuffles = VGroup(*[body("r = ?", 13, KICKER).move_to(g) for g in rlab])
-        self.play(LaggedStart(*[FadeIn(g[0]) for g in rlab], lag_ratio=0.1), FadeIn(shuffles), run_time=0.6)
-        self.play(*[Transform(s, g[1]) for s, g in zip(shuffles, rlab)], run_time=0.6)
-        self.next_slide()
-
-        # étape 3 : on transforme les barres en r^(1/p) et on prend le max
-        self.play(FadeIn(steps[2], shift=UP * 0.1))
-        bs = bars_for(sc, BRIGHT_PURPLE)
-        vs = vals_for(sc, lambda v: "≈ 0" if v < 0.005 else f"{v:.2f}".replace(".", ","))
-        mode2 = body("score = r^(1/p)", 15, BRIGHT_PURPLE).move_to(mode, aligned_edge=RIGHT)
-        self.play(Transform(bp, bs), Transform(vp, vs), Transform(mode, mode2), run_time=1.4)
-        win = SurroundingRectangle(VGroup(bp[2], labels[2], vp[2]), color=BRIGHT_PURPLE, buff=0.12, corner_radius=0.1)
-        self.play(Create(win), labels[2].animate.set_color(BRIGHT_PURPLE))
-        msg = para("Le token choisi est plausible et a un r élevé : répété sur des centaines de tokens, ce biais "
-                   "devient la signature.", 15, 5.6, TEXT_SOFT).move_to([ox, -2.95, 0], aligned_edge=LEFT)
-        self.play(FadeIn(msg), FadeIn(nd))
-        self.next_slide(notes="Au lieu de tirer le token au hasard, on remplace le hasard par des nombres "
-                              "pseudo-aléatoires calculés avec une clé et le contexte récent. On prend le max de "
-                              "r^(1/p) : c'est exactement un tirage selon p (équivalent à ajouter un bruit de Gumbel "
-                              "au log-probabilité). « oiseau » gagne alors que « chat » était plus probable, parce que "
-                              "la clé lui a donné r = 0,95. Limite : pour une clé et un contexte donnés, la génération "
-                              "devient déterministe.")
+        # -- le score : chaque r proche de 1 rapporte beaucoup de points ; on additionne
+        self.play(FadeOut(prf), FadeOut(kk), FadeOut(exp2), run_time=0.4)
+        gb, gu = -2.75, 0.14                           # base des jauges, hauteur par point
+        gx = [RGT - 1.85, RGT - 0.6]
+        thr_v, rnd_v = 26, 10
+        gauges, counters = VGroup(), []
+        for (tiles, bars, rs, col, _), x, name in zip(built, gx, ("A", "B")):
+            frame = Rectangle(width=0.7, height=30 * gu, stroke_color=RULE, stroke_width=1.5, fill_opacity=0
+                              ).move_to([x, gb, 0], aligned_edge=DOWN)
+            nm = head(name, 15, col if col != GREY_TEXT else GREY_NAVY).next_to(frame, DOWN, buff=0.08)
+            gauges.add(VGroup(frame, nm))
+        thr = DashedLine([gx[0] - 0.55, gb + thr_v * gu, 0], [gx[1] + 0.55, gb + thr_v * gu, 0], color=BRIGHT_PURPLE,
+                         dash_length=0.08, stroke_width=2.5)
+        thr_l = body("seuil", 12, BRIGHT_PURPLE, weight=BOLD).next_to(thr, LEFT, buff=0.1)
+        rnd = DashedLine([gx[0] - 0.55, gb + rnd_v * gu, 0], [gx[1] + 0.55, gb + rnd_v * gu, 0], color=GREY_TEXT,
+                         dash_length=0.06, stroke_width=1.5)
+        rnd_l = body("hasard", 12, GREY_TEXT).next_to(rnd, LEFT, buff=0.1)
+        self.play(FadeIn(gauges), Create(thr), FadeIn(thr_l), Create(rnd), FadeIn(rnd_l))
+        for (tiles, bars, rs, col, _), x in zip(built, gx):
+            y = gb
+            segs = []
+            for bar, r in zip(bars, rs):
+                h = -math.log(1 - r) * gu
+                seg = Rectangle(width=0.62, height=h, fill_color=col, fill_opacity=1, stroke_color=BLANC,
+                                stroke_width=1.5).move_to([x, y, 0], aligned_edge=DOWN)
+                segs.append(seg)
+                y += h
+            self.play(LaggedStart(*[ReplacementTransform(bar.copy(), sg) for bar, sg in zip(bars, segs)],
+                                  lag_ratio=0.15), run_time=1.6)
+            counters.append(sum(-math.log(1 - r) for r in rs))
+        verdicts = VGroup(
+            rich_line([("A : score ", "n"), (f"{counters[0]:.1f}".replace(".", ","), "b"),
+                       (" au-dessus du seuil → tatoué", "n")], 16, BRIGHT_PURPLE, BRIGHT_PURPLE),
+            rich_line([("B : score ", "n"), (f"{counters[1]:.1f}".replace(".", ","), "b"),
+                       (" comme le hasard → rien d'anormal", "n")], 16, GREY_NAVY, TEXT)
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.15).move_to([LFT, -2.65, 0], aligned_edge=LEFT)
+        self.play(FadeIn(verdicts, shift=UP * 0.08))
+        self.next_slide(notes="Le détecteur n'a besoin que de la clé et du tokenizer. Pour chaque token, il "
+                              "recalcule le bruit que le sampler avait tiré, à partir de la clé et des 4 tokens "
+                              "précédents. Sur un texte tatoué, le token écrit est celui qui avait le plus gros "
+                              "bruit : r est proche de 1. Sur un texte humain, r est quelconque. Chaque r proche de 1 "
+                              "rapporte beaucoup de points ; on additionne et on compare à un seuil.")
 
     # ---- 20 -----------------------------------------------------------------------------------------------
     def s20_gumbel_detection(self):
