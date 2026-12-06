@@ -254,7 +254,6 @@ class Watermarking(CraftSlide):
 
     def construct(self):
         self.s01_cover()
-        self.s02_agenda()
         self.s03_sand()
         self.s04_musset()
         self.s05_stegano()
@@ -262,10 +261,12 @@ class Watermarking(CraftSlide):
         self.s07_compare()
         self.s08_chaine()
         self.s09_prix()
+        self.s12_types()
+        self.t_pourquoi()
         self.s10_aiact()
         self.s11_pasdetect()
-        self.s12_types()
         self.s13_donnees()
+        self.t_llm()
         self.s14_llm()
         self.s15a_kgw_listes()
         self.s15b_kgw_generation()
@@ -283,31 +284,12 @@ class Watermarking(CraftSlide):
 
     # ---- 1 ------------------------------------------------------------------------------------------------
     def s01_cover(self):
-        self.cover("Watermarking des contenus\ngénérés par IA", title_size=pt(38),
-                   meta=heading("Stéganographie . AI Act article 50 . SynthID . vLLM . Décembre 2026", size=pt(11),
-                                color=TEXT_SOFT, weight=MEDIUM),
+        self.cover("Watermarking des contenus\ngénérés par IA", title_size=pt(38), center_lines=True,
+                   meta=heading("07 décembre 2026", size=pt(11), color=TEXT_SOFT, weight=MEDIUM),
                    notes="Objectif : comprendre ce qu'est un tatouage numérique, pourquoi l'AI Act l'impose, comment "
                          "on tatoue concrètement un LLM, et où ce tatouage se fait en production.")
 
     # ---- 2 ------------------------------------------------------------------------------------------------
-    def s02_agenda(self):
-        self.stage("Au programme", kicker="Sommaire")
-        items = [("Principe", "de la stéganographie au tatouage numérique"), ("Le cadre", "AI Act, article 50"),
-                 ("Types de tatouage", "robuste, semi-fragile, fragile"), ("Quelles données", "peut-on tatouer ?"),
-                 ("Tatouer un LLM", "KGW et Gumbel-max"), ("En pratique", "c'est vLLM qui tatoue")]
-        cards = VGroup()
-        for i, (t, d) in enumerate(items, 1):
-            box = panel(6.3, 1.45, LAVANDE if i == 6 else TILE, BRIGHT_PURPLE if i == 6 else None)
-            num = heading(f"{i:02d}", size=44, color=BRIGHT_PURPLE)
-            txt = VGroup(head(t, 22, TEXT), para(d, 16, 4.4)).arrange(DOWN, aligned_edge=LEFT, buff=0.08)
-            row = VGroup(num, txt).arrange(RIGHT, buff=0.4).move_to(box).align_to(box, LEFT).shift(RIGHT * 0.4)
-            cards.add(VGroup(box, row))
-        cards.arrange_in_grid(rows=3, cols=2, buff=(0.45, 0.32), flow_order="dr")
-        cards.move_to([0, (TOP + BOT) / 2 - 0.1, 0])
-        self.play(stagger(cards, lag=0.12, run_time=1.6))
-        self.next_slide(notes="Six temps : le principe, le cadre légal, la typologie, le périmètre, les algorithmes "
-                              "pour les LLM, puis la réalité de la mise en production.")
-
     # ---- 3 ------------------------------------------------------------------------------------------------
     def s03_sand(self):
         self.stage("George Sand à Alfred de Musset", kicker="Introduction · Une lettre célèbre")
@@ -406,7 +388,7 @@ class Watermarking(CraftSlide):
 
         # 2) stéganographie : le message disparaît dans une lettre anodine
         m_r = msg.copy()
-        cover = VGroup(panel(4.9, 0.75, BLANC, RULE), serif("« Je suis très émue de vous dire que j'ai… »", 16)
+        cover = VGroup(panel(4.9, 0.75, BLANC, RULE), serif("« Cette insigne faveur que votre cœur réclame… »", 16)
                        ).move_to([xr, -0.55, 0])
         cover[1].move_to(cover[0])
         qr = VGroup(para("Le message est invisible dans un support anodin : personne ne soupçonne qu'il existe.", 16,
@@ -546,7 +528,7 @@ class Watermarking(CraftSlide):
                   tsize=19, size=15),
             ccard(4.2, 1.45, "Zéro-bit ou multi-bit", "Répondre « tatoué ou non ? », ou transporter un identifiant.",
                   tsize=19, size=15),
-            ccard(4.2, 1.45, "Une décision statistique", "On conclut avec un taux de faux positifs fixé à l'avance.",
+            ccard(4.2, 1.45, "Une décision statistique", "On conclut avec une probabilité de tatouage.",
                   tsize=19, size=15),
         ).arrange(RIGHT, buff=0.27).move_to([0, -1.6, 0])
         self.play(FadeOut(VGroup(marked, noise, lens, k1, k2, verdict)), stagger(list(cards), lag=0.2))
@@ -580,6 +562,15 @@ class Watermarking(CraftSlide):
                               "Il n'existe pas de tatouage impossible à retirer. Un bon tatouage rend l'attaque "
                               "coûteuse : dégrader le contenu, dépenser du calcul, ou connaître la clé. L'objectif est "
                               "de rendre la suppression plus chère que le bénéfice qu'on en tire.")
+
+    # ---- transitions --------------------------------------------------------------------------------------
+    def t_pourquoi(self):
+        self.statement("Pourquoi maintenant ?",
+                       notes="Transition : ce qui rend le tatouage obligatoire, l'AI Act.")
+
+    def t_llm(self):
+        self.statement("Tatouer des LLMs",
+                       notes="Transition : on passe au cas du texte généré par les modèles de langage.")
 
     # ---- 10 -----------------------------------------------------------------------------------------------
     def s10_aiact(self):
@@ -652,9 +643,9 @@ class Watermarking(CraftSlide):
             self.play(LaggedStart(*[GrowFromCenter(m) for m in marks], lag_ratio=0.2), run_time=0.6)
         self.next_slide()
         uses = VGroup(*[para(t, 14, cw - 0.2, GREY_NAVY).move_to([x + cw / 2, -2.55, 0]) for t, x in zip(
-            ["Prouver l'origine : IA, auteur, ayant droit. SynthID, AudioSeal, KGW.",
-             "Détecter une manipulation : photos de presse, justificatifs.",
-             "Prouver qu'un contenu est intact : LSB, imagerie médicale."], xs)])
+            ["Prouver l'origine : IA, auteur, ayant droit.",
+             "Détecter une manipulation.",
+             "Prouver qu'un contenu est intact."], xs)])
         note = para("Pour l'AI Act, on cherche des tatouages robustes : la marque doit survivre à la diffusion.", 16,
                     3.7, BRIGHT_PURPLE, MEDIUM).move_to([x_lab, -2.55, 0], aligned_edge=LEFT)
         self.play(stagger(list(uses) + [note], lag=0.15))
@@ -1026,20 +1017,9 @@ class Watermarking(CraftSlide):
         self.play(FadeIn(r1, shift=UP * 0.08), FadeIn(r2, shift=UP * 0.08))
         self.next_slide()
 
-        # -- le test statistique : formule + loi normale
-        fy = -1.6
-        formula = box_text("z = (|s| − γT) / √(T·γ·(1−γ))", 19, 6.0, BLANC, RULE, h=0.62, font="Courier New")
-        formula.move_to([LFT, fy, 0], aligned_edge=LEFT)
-        expl = VGroup(body("|s| : tokens verts observés      T : nombre de tokens", 14, TEXT_SOFT),
-                      body("γT : verts attendus par hasard (ici 0,25 × 20 = 5)", 14, TEXT_SOFT),
-                      body("z mesure l'écart à ce hasard, en écarts-types.", 14, TEXT_SOFT, weight=BOLD)
-                      ).arrange(DOWN, aligned_edge=LEFT, buff=0.1).next_to(formula, DOWN, buff=0.18).align_to(formula,
-                                                                                                             LEFT)
-        self.play(FadeIn(formula, shift=UP * 0.08))
-        self.play(FadeIn(expl))
-        # loi normale N(0, 1) : z d'un texte humain
-        cx0, cy0, cw, ch = 0.5, -2.85, 6.0, 1.4
-        zmin, zmax = -3.2, 6.0
+        # -- le test statistique : loi normale
+        cx0, cy0, cw, ch = LFT + 0.6, -2.85, RGT - LFT - 1.2, 1.25
+        zmin, zmax = -3.2, 12.5
 
         def P(z, d):
             return np.array([cx0 + (z - zmin) / (zmax - zmin) * cw, cy0 + d / 0.4 * ch, 0])
@@ -1063,10 +1043,12 @@ class Watermarking(CraftSlide):
             self.play(GrowFromCenter(d), FadeIn(t), run_time=0.5)
         self.next_slide()
         long_ = para("Plus le texte est long, plus l'écart se creuse : 200 tokens dont 120 verts → z ≈ 11,4, "
-                     "p ≈ 10⁻³⁰. Inversement, une paraphrase qui remplace des tokens dilue les verts.", 14, 6.0,
+                     "p ≈ 10⁻³⁰. Inversement, une paraphrase qui remplace des tokens dilue les verts.", 14, 5.4,
                      BRIGHT_PURPLE, MEDIUM)
-        long_.move_to(expl, aligned_edge=UL)
-        self.play(FadeOut(expl), FadeIn(long_, shift=UP * 0.08))
+        long_.move_to(P(6.3, 0.44), aligned_edge=UL)
+        dl = Dot(P(11.4, 0), radius=0.09, color=BRIGHT_PURPLE)
+        tl = body("200 tokens\nz ≈ 11,4", 12, BRIGHT_PURPLE, weight=BOLD).next_to(dl, DOWN, buff=0.08)
+        self.play(FadeIn(long_, shift=UP * 0.08), GrowFromCenter(dl), FadeIn(tl))
         self.next_slide(notes="Le détecteur n'a besoin que de la clé et du tokenizer. Pour chaque token, il recalcule "
                               "la liste verte à partir du token précédent, et regarde si le token y est. Sur le texte "
                               "tatoué : 14 verts sur 20 alors que le hasard en donne 5. Sur le texte humain : 5 sur 20, "
@@ -1476,8 +1458,4 @@ class Watermarking(CraftSlide):
     # ---- 25 -----------------------------------------------------------------------------------------------
     def s25_questions(self):
         self.closing(title="Merci pour votre attention", subtitle="Avez-vous des questions ?",
-                     points=["Faut-il activer le tatouage par défaut sur nos déploiements ?",
-                             "Qui détient et gère les clés ?",
-                             "Quel service de vérification proposer à nos clients ?"],
-                     notes="Questions ouvertes à discuter : tatouage par défaut, détention des clés, service de "
-                           "vérification pour les clients.")
+                     notes="Questions et discussion.")
