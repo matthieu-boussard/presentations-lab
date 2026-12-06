@@ -128,7 +128,7 @@ def source(text):
 
 
 def key_icon(s=0.5, color=BRIGHT_PURPLE):
-    """Clé (silhouette « skeleton key », assets/watermarking/key.svg)."""
+    """Clef (silhouette « skeleton key », assets/watermarking/key.svg)."""
     k = SVGMobject(os.path.join(ASSETS_WM, "key.svg"))
     k.set_fill(color, 1).set_stroke(width=0)
     return k.set_width(s * 1.9)
@@ -275,12 +275,10 @@ class Watermarking(CraftSlide):
         self.s16_criteres()
         self.s18_vllm_schema()
         self.s18b_vllm_detection()
-        self.s20_gumbel_detection()
         self.s21_deployeur()
-        self.s22_limites()
         self.s23_retenir()
-        self.s23b_questions_salle()
         self.s24_synthid()
+        self.s23b_questions_salle()
         self.s25_questions()
 
     # ---- 1 ------------------------------------------------------------------------------------------------
@@ -375,7 +373,7 @@ class Watermarking(CraftSlide):
         cipher = VGroup(panel(4.6, 0.75, LAVANDE), _text("Xk7#q9!pL2&vR4%Tz", "Courier New", 24, color=TEXT,
                                                         weight=BOLD)).move_to([xl, -0.55, 0])
         cipher[1].move_to(cipher[0])
-        ql = VGroup(para("Le message est illisible sans la clé, mais tout le monde voit qu'il y a un secret.", 16,
+        ql = VGroup(para("Le message est illisible sans la clef, mais tout le monde voit qu'il y a un secret.", 16,
                          4.8), tag_soft("Question de l'attaquant : « que dit-il ? »")).arrange(DOWN, aligned_edge=LEFT,
                                                                                              buff=0.25)
         ql.move_to([xl, -1.95, 0])
@@ -519,7 +517,7 @@ class Watermarking(CraftSlide):
             numbered(1, "Dans le contenu lui-même", "Pas à côté, pas dans les métadonnées : la marque voyage avec "
                      "chaque copie.", wcol),
             numbered(2, "Imperceptible", "L'image, le son ou le texte restent utilisables tels quels.", wcol),
-            numbered(3, "Retrouvable avec une clé", "Seul son détenteur peut la détecter, même après des "
+            numbered(3, "Retrouvable avec une clef", "Seul son détenteur peut la détecter, même après des "
                      "modifications.", wcol),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.38)
         colr = VGroup(lead, pts).arrange(DOWN, aligned_edge=LEFT, buff=0.5)
@@ -538,9 +536,9 @@ class Watermarking(CraftSlide):
                    headline="Trois façons de protéger une information : la cacher, la marquer, ou la rendre illisible.")
         cols = ["", "Stéganographie", "Tatouage", "Chiffrement"]
         rows = [("Objectif", "Communication secrète", "Prouver l'origine ou la propriété", "Rendre le message illisible"),
-                ("Ce qui compte", "Indétectabilité", "Robustesse", "Confidentialité (la clé)"),
+                ("Ce qui compte", "Indétectabilité", "Robustesse", "Confidentialité (la clef)"),
                 ("L'adversaire veut", "Repérer qu'un message existe", "Effacer ou forger la marque",
-                 "Lire le message sans la clé"),
+                 "Lire le message sans la clef"),
                 ("Le message se voit ?", "Non, il est caché", "Non, il est imperceptible", "Oui, mais illisible")]
         widths = [2.9, 3.4, 3.4, 3.4]
         xs = [LFT + sum(widths[:i]) for i in range(4)]
@@ -562,18 +560,18 @@ class Watermarking(CraftSlide):
                 cells.add(m.move_to([xs[j] + 0.2, y, 0], aligned_edge=LEFT))
             line = Line([LFT, y - rh / 2, 0], [RGT, y - rh / 2, 0], color=RULE, stroke_width=1)
             self.play(FadeIn(cells, shift=UP * 0.08), Create(line), run_time=0.45)
-        self.next_slide(notes="Point clé : le tatouage n'est pas secret, il est vérifiable. On sait qu'il est là, on "
+        self.next_slide(notes="Point clef : le tatouage n'est pas secret, il est vérifiable. On sait qu'il est là, on "
                               "veut qu'il résiste. Le chiffrement ne cache rien : tout le monde voit le message, "
-                              "personne ne peut le lire sans la clé.")
+                              "personne ne peut le lire sans la clef.")
 
     # ---- 8 ------------------------------------------------------------------------------------------------
     def s08_chaine(self):
         self.stage("La chaîne d'un tatouage numérique", kicker="Principe")
         specs = [("Contenu original", "image, son, texte, code…", False),
-                 ("Insertion", "signal imperceptible + clé K", True),
+                 ("Insertion", "signal imperceptible + clef K", True),
                  ("Contenu tatoué", "diffusé, copié, partagé", False),
                  ("Le monde réel", "compression, recadrage, paraphrase", False),
-                 ("Détection", "avec la clé K : tatoué ?", True)]
+                 ("Détection", "avec la clef K : tatoué ?", True)]
         nodes = [flow_node(2.25, 1.45, t, d, a) for t, d, a in specs]
         row, arrows = flow_row(nodes, gap=0.47)
         row.move_to([0, 1.05, 0])
@@ -621,7 +619,7 @@ class Watermarking(CraftSlide):
         self.next_slide()
 
         cards = VGroup(
-            ccard(4.2, 1.45, "Une clé secrète", "Sans elle, impossible de lire la marque… ni de la contrefaire.",
+            ccard(4.2, 1.45, "Une clef secrète", "Sans elle, impossible de lire la marque… ni de la contrefaire.",
                   tsize=19, size=15),
             ccard(4.2, 1.45, "Zéro-bit ou multi-bit", "Répondre « tatoué ou non ? », ou transporter un identifiant.",
                   tsize=19, size=15),
@@ -657,7 +655,7 @@ class Watermarking(CraftSlide):
         self.next_slide(notes="L'Ecce Homo de Borja : on a bien « effacé » l'original… mais l'œuvre avec. C'est "
                               "exactement le prix d'une suppression brutale. "
                               "Il n'existe pas de tatouage impossible à retirer. Un bon tatouage rend l'attaque "
-                              "coûteuse : dégrader le contenu, dépenser du calcul, ou connaître la clé. L'objectif est "
+                              "coûteuse : dégrader le contenu, dépenser du calcul, ou connaître la clef. L'objectif est "
                               "de rendre la suppression plus chère que le bénéfice qu'on en tire.")
 
     # ---- transitions --------------------------------------------------------------------------------------
@@ -702,7 +700,7 @@ class Watermarking(CraftSlide):
                       "Aucune coopération du générateur : il « devine » à partir du style", "Pas de garanties",
                       "Course perpétuelle face aux nouveaux modèles"], 5.6, color=GREY_NAVY, dot=GREY_TEXT)
         b2 = bullets(["Signal inséré par le fournisseur au moment où le contenu est produit",
-                      "Vérifiable avec une clé secrète, sans accès aux poids du modèle", "Garanties mesurables"], 5.6)
+                      "Vérifiable avec une clef secrète, sans accès aux poids du modèle", "Garanties mesurables"], 5.6)
         c1 = ccard(6.35, 4.6, "Détecteurs a posteriori", kicker="Pangram", extra=b1, fill=GREY_CARD, tcolor=GREY_NAVY)
         c2 = ccard(6.35, 4.6, "Tatouage à la génération", kicker="Ce que demande l'AI Act", extra=b2, accent=True)
         VGroup(c1, c2).arrange(RIGHT, buff=0.42).move_to([0, -0.45, 0])
@@ -753,7 +751,7 @@ class Watermarking(CraftSlide):
 
     # ---- 13 -----------------------------------------------------------------------------------------------
     def s13_donnees(self):
-        self.stage("Tout ce qui se génère peut se tatouer", kicker="Périmètre")
+        self.stage("Tout peut se tatouer", kicker="Périmètre")
         data = [("Image", "Perturbation invisible dans les fréquences ou dans l'espace latent du générateur.",
                  "SynthID Image, Stable Signature, Tree-Ring"),
                 ("Audio", "Signal sous le seuil d'audition, réparti dans le spectre.", "AudioSeal, SynthID Audio"),
@@ -805,7 +803,7 @@ class Watermarking(CraftSlide):
         yl = -1.6
         left = ccard(6.35, 2.55, "Sans tatouage", "Un tirage aléatoire neuf à chaque token, aussitôt oublié.",
                      fill=GREY_CARD, tcolor=GREY_NAVY)
-        right = ccard(6.35, 2.55, "Avec tatouage", "Un tirage pseudo-aléatoire, recalculable avec la clé et les "
+        right = ccard(6.35, 2.55, "Avec tatouage", "Un tirage pseudo-aléatoire, recalculable avec la clef et les "
                       "tokens précédents. Sur des centaines de tokens, le biais devient mesurable.", accent=True)
         VGroup(left, right).arrange(RIGHT, buff=0.42).move_to([0, yl, 0])
         self.play(FadeIn(left, shift=UP * 0.1))
@@ -819,7 +817,7 @@ class Watermarking(CraftSlide):
             self.play(Transform(cur, d), run_time=0.25)
         self.play(FadeIn(right, shift=UP * 0.1))
         k = key_icon(0.45).move_to(right[0].get_corner(DL) + RIGHT * 0.6 + UP * 0.38)
-        res = body("→ toujours « tapis » pour cette clé et ce contexte", 15, BRIGHT_PURPLE).next_to(k, RIGHT, buff=0.3)
+        res = body("→ toujours « tapis » pour cette clef et ce contexte", 15, BRIGHT_PURPLE).next_to(k, RIGHT, buff=0.3)
         self.play(FadeIn(k, shift=RIGHT * 0.1), FadeIn(res))
         self.play(Indicate(bars[0][1], color=BRIGHT_PURPLE))
         self.next_slide()
@@ -827,7 +825,7 @@ class Watermarking(CraftSlide):
                     "dégrader le texte.", 15, 12.5, GREY_NAVY).move_to([0, -3.2, 0])
         self.play(FadeIn(note))
         self.next_slide(notes="On exploite le seul degré de liberté disponible, le tirage du prochain token. On oriente "
-                              "le choix de façon reproductible avec une clé. Le contenu reste naturel mais porte une "
+                              "le choix de façon reproductible avec une clef. Le contenu reste naturel mais porte une "
                               "signature statistique.")
 
     # ---- 15 : KGW en trois slides ---------------------------------------------------------------------------
@@ -837,13 +835,13 @@ class Watermarking(CraftSlide):
         self.stage("KGW 1/3 : construire les listes vertes et rouges", kicker="Tatouer un LLM · KGW")
         self.add(source(self.KGW_SRC))
 
-        # -- la graine : token précédent + clé secrète -> hachage -> graine
+        # -- la graine : token précédent + clef secrète -> hachage -> graine
         y = 1.6
         prev = box_text("« chat »", 18, 1.55, BLANC, RULE)
         prev_lab = body("token précédent", 12, GREY_TEXT)
         plus = body("+", 24, TEXT)
         k = key_icon(0.55)
-        k_lab = body("clé secrète K", 12, GREY_TEXT)
+        k_lab = body("clef secrète K", 12, GREY_TEXT)
         hsh = box_text("hachage", 17, 1.6, TILE)
         seed = box_text("graine = 4817", 17, 2.1, LAVANDE, BRIGHT_PURPLE)
         mix = box_text("mélange du vocabulaire", 17, 3.1, TILE)
@@ -909,26 +907,26 @@ class Watermarking(CraftSlide):
         order2 = partition(9032)
         greens2 = {order2[s] for s in range(n_green)}
         self.play(*[paint(t, i in greens2) for i, t in enumerate(tiles)], run_time=0.9)
-        cap2 = para("Token suivant : la graine change, donc les listes changent. Elles dépendent uniquement de la clé "
+        cap2 = para("Token suivant : la graine change, donc les listes changent. Elles dépendent uniquement de la clef "
                     "et du token précédent.", 16, 12.5, TEXT, MEDIUM).move_to(cap, aligned_edge=LEFT)
         self.play(Transform(cap, cap2))
         self.next_slide()
 
         cards = VGroup(
-            ccard(4.2, 1.75, "Recalculable", "Qui a la clé et le texte retrouve exactement les mêmes listes.",
+            ccard(4.2, 1.75, "Recalculable", "Qui a la clef et le texte retrouve exactement les mêmes listes.",
                   tsize=19, size=15),
-            ccard(4.2, 1.75, "Secret", "Sans la clé, les listes sont imprévisibles : impossible de les viser.",
+            ccard(4.2, 1.75, "Secret", "Sans la clef, les listes sont imprévisibles : impossible de les viser.",
                   tsize=19, size=15),
-            ccard(4.2, 1.75, "Neutre pour un humain", "Un texte écrit sans la clé contient ≈ 25 % de verts, "
+            ccard(4.2, 1.75, "Neutre pour un humain", "Un texte écrit sans la clef contient ≈ 25 % de verts, "
                   "par pur hasard.", tsize=19, size=15),
         ).arrange(RIGHT, buff=0.27).move_to([0, -2.35, 0])
         self.play(stagger(list(cards), lag=0.2))
-        self.next_slide(notes="À chaque position, on hache le token précédent avec la clé secrète : on obtient une "
+        self.next_slide(notes="À chaque position, on hache le token précédent avec la clef secrète : on obtient une "
                               "graine. Cette graine mélange le vocabulaire ; les γ = 25 % premiers tokens forment la "
                               "liste verte, le reste la liste rouge. Au token suivant, le token précédent change, donc "
-                              "la graine et les listes changent. Point clé : n'importe qui ayant la clé peut "
+                              "la graine et les listes changent. Point clef : n'importe qui ayant la clef peut "
                               "recalculer les listes à partir du texte seul, sans le modèle. Et un humain, qui ignore "
-                              "la clé, tombe sur un token vert une fois sur quatre.")
+                              "la clef, tombe sur un token vert une fois sur quatre.")
 
     def s15b_kgw_generation(self):
         self.stage("KGW 2/3 : biaiser la génération", kicker="Tatouer un LLM · KGW")
@@ -1065,7 +1063,7 @@ class Watermarking(CraftSlide):
               ("dehors", 1), ("le", 0), ("matin", 0), (".", 0)]
         pw, ph, top = 6.36, 2.8, 2.1
         panels = []
-        for k_, (title, words, acc) in enumerate((("Texte généré avec la clé", wm, True),
+        for k_, (title, words, acc) in enumerate((("Texte généré avec la clef", wm, True),
                                                   ("Texte écrit par un humain", hu, False))):
             x0 = LFT if k_ == 0 else RGT - pw
             box = panel(pw, ph, LAVANDE if acc else TILE, BRIGHT_PURPLE if acc else None)
@@ -1082,7 +1080,7 @@ class Watermarking(CraftSlide):
         self.play(FadeIn(q))
         self.next_slide()
 
-        # -- le détecteur recalcule la liste de chaque position (clé + token précédent) et colore
+        # -- le détecteur recalcule la liste de chaque position (clef + token précédent) et colore
         self.play(FadeOut(q), run_time=0.3)
         counters = []
         anims = []
@@ -1120,7 +1118,7 @@ class Watermarking(CraftSlide):
                    "chance.", accent=True, tsize=18, size=15)
         c1.move_to([(LFT + RGT) / 2, -2.2, 0])
         self.play(FadeIn(c1, shift=UP * 0.1))
-        self.next_slide(notes="Le détecteur n'a besoin que de la clé et du tokenizer. Pour chaque token, il recalcule "
+        self.next_slide(notes="Le détecteur n'a besoin que de la clef et du tokenizer. Pour chaque token, il recalcule "
                               "la liste verte à partir du token précédent, et regarde si le token y est. Sur le texte "
                               "tatoué : 14 verts sur 20 alors que le hasard en donne 5. Sur le texte humain : 5 sur 20, "
                               "exactement le hasard. En coulisse, un test statistique mesure cet écart : ici, environ 2 "
@@ -1182,7 +1180,7 @@ class Watermarking(CraftSlide):
         self.add(source("Source : blog vLLM, 24 sept. 2026"))
         g_specs = [("Requête", "prompt de l'utilisateur", False), ("Modèle", "poids inchangés", False),
                    ("Logits", "score de chaque token", False),
-                   ("Sampler vLLM", "Gumbel-max : bruit = PRF(clé, 4 derniers tokens, token)", True),
+                   ("Sampler vLLM", "Gumbel-max : bruit = PRF(clef, 4 derniers tokens, token)", True),
                    ("Texte tatoué", "lisible, naturel", False)]
         widths = [2.0, 2.0, 2.0, 3.6, 2.0]
         gnodes = [flow_node(w, 1.35, t, d, a, 17, 13) for (t, d, a), w in zip(g_specs, widths)]
@@ -1240,10 +1238,10 @@ class Watermarking(CraftSlide):
                   LaggedStart(*[GrowFromEdge(b_, LEFT) for b_ in bars], lag_ratio=0.12), run_time=1.0)
         self.next_slide()
 
-        # -- 2) Gumbel-max : le sampler ajoute à chaque logit un bruit rejouable avec la clé
+        # -- 2) Gumbel-max : le sampler ajoute à chaque logit un bruit rejouable avec la clef
         kk = key_icon(0.42)
         nz_lab = VGroup(kk, VGroup(head("+ bruit de Gumbel", 15, BRIGHT_PURPLE),
-                                   body("= PRF(clé, 4 derniers tokens, token)", 12, GREY_NAVY)
+                                   body("= PRF(clef, 4 derniers tokens, token)", 12, GREY_NAVY)
                                    ).arrange(DOWN, aligned_edge=LEFT, buff=0.04)).arrange(RIGHT, buff=0.15)
         nz_lab.move_to([bx0 + 1.2, cy - 2 * sp - 0.62, 0])
         segs = VGroup(*[Rectangle(width=g * u, height=0.32, fill_color=BRIGHT_PURPLE, fill_opacity=1, stroke_width=0
@@ -1266,7 +1264,7 @@ class Watermarking(CraftSlide):
         self.play(FadeIn(outb[0]), FadeIn(outb[1][0]))
         self.play(flying.animate.move_to(outb[1][1]).set_opacity(0), FadeIn(outb[1][1]), run_time=0.7)
         self.remove(flying)
-        recap = body("Le bruit est pseudo-aléatoire : avec la clé, on peut le recalculer et retrouver ce choix.",
+        recap = body("Le bruit est pseudo-aléatoire : avec la clef, on peut le recalculer et retrouver ce choix.",
                      14, GREY_NAVY).move_to([0, BOT + 0.25, 0])
         self.play(FadeIn(recap))
         self.next_slide()
@@ -1280,7 +1278,7 @@ class Watermarking(CraftSlide):
                   LaggedStart(*[GrowArrow(a) for a in garr], lag_ratio=0.12), run_time=1.0)
 
         d_specs = [("Texte suspect", "", False), ("Tokenizer", "texte → tokens", False),
-                   ("Scores recalculés", "avec la clé, contexte par contexte", False),
+                   ("Scores recalculés", "avec la clef, contexte par contexte", False),
                    ("p-value", "somme ~ loi Gamma", True)]
         dw = [2.4, 2.4, 3.6, 2.4]
         dnodes = [flow_node(w, 1.15, t, d, a, 17, 13) for (t, d, a), w in zip(d_specs, dw)]
@@ -1300,8 +1298,8 @@ class Watermarking(CraftSlide):
         self.play(FadeIn(impl))
         self.next_slide(notes="Ajouter un bruit de Gumbel aux logits puis prendre l'argmax revient exactement à "
                               "échantillonner selon le modèle. vLLM rend ce bruit reproductible avec une fonction "
-                              "pseudo-aléatoire indexée par la clé, le contexte et le token. Détection : clé + "
-                              "tokenizer. Avec le décodage spéculatif, vLLM utilise deux clés.")
+                              "pseudo-aléatoire indexée par la clef, le contexte et le token. Détection : clef + "
+                              "tokenizer. Avec le décodage spéculatif, vLLM utilise deux clefs.")
 
     # ---- détection d'un texte tatoué par Gumbel-max, animée -------------------------------------------------
     def s18b_vllm_detection(self):
@@ -1315,9 +1313,9 @@ class Watermarking(CraftSlide):
                 ("Texte B", ["Mon", "chat", "passe", "ses", "journées", "à", "dormir", "sur", "le", "canapé"],
                  [0.31, 0.77, 0.12, 0.55, 0.90, 0.42, 0.08, 0.63, 0.27, 0.49], -0.85, GREY_TEXT)]
         hb = 0.75                                      # hauteur d'une barre r = 1
-        # boîte PRF : la seule chose dont le détecteur a besoin, avec la clé
+        # boîte PRF : la seule chose dont le détecteur a besoin, avec la clef
         prf = VGroup(panel(2.5, 1.25, LAVANDE, BRIGHT_PURPLE), VGroup(head("Bruit recalculé", 16),
-                     body("PRF(clé, 4 derniers\ntokens, token)", 12, GREY_NAVY)).arrange(DOWN, buff=0.08))
+                     body("PRF(clef, 4 derniers\ntokens, token)", 12, GREY_NAVY)).arrange(DOWN, buff=0.08))
         prf[1].move_to(prf[0])
         prf.move_to([RGT - 1.25, 0.95, 0])
         kk = key_icon(0.45).next_to(prf, UP, buff=0.15)
@@ -1373,7 +1371,7 @@ class Watermarking(CraftSlide):
                 self.play(FadeIn(exp))
                 self.next_slide()
                 self.play(FadeOut(exp), run_time=0.3)
-        exp2 = body("Sans la clé, rien ne lie le texte au bruit : les r tombent au hasard entre 0 et 1.", 14,
+        exp2 = body("Sans la clef, rien ne lie le texte au bruit : les r tombent au hasard entre 0 et 1.", 14,
                     GREY_NAVY).move_to([LFT, -2.6, 0], aligned_edge=LEFT)
         self.play(FadeIn(exp2))
         self.next_slide()
@@ -1415,110 +1413,21 @@ class Watermarking(CraftSlide):
                        (" comme le hasard → rien d'anormal", "n")], 16, GREY_NAVY, TEXT)
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.15).move_to([LFT, -2.65, 0], aligned_edge=LEFT)
         self.play(FadeIn(verdicts, shift=UP * 0.08))
-        self.next_slide(notes="Le détecteur n'a besoin que de la clé et du tokenizer. Pour chaque token, il "
-                              "recalcule le bruit que le sampler avait tiré, à partir de la clé et des 4 tokens "
+        self.next_slide(notes="Le détecteur n'a besoin que de la clef et du tokenizer. Pour chaque token, il "
+                              "recalcule le bruit que le sampler avait tiré, à partir de la clef et des 4 tokens "
                               "précédents. Sur un texte tatoué, le token écrit est celui qui avait le plus gros "
                               "bruit : r est proche de 1. Sur un texte humain, r est quelconque. Chaque r proche de 1 "
                               "rapporte beaucoup de points ; on additionne et on compare à un seuil.")
 
-    # ---- 20 -----------------------------------------------------------------------------------------------
-    def s20_gumbel_detection(self):
-        self.stage("Retrouver la signature avec la seule clé", kicker="Gumbel-max trick · 2/2 Détection")
-        steps = VGroup(
-            numbered(1, "Retokeniser le texte", "Seuls la clé et le tokenizer sont nécessaires.", 6.2, 15),
-            numbered(2, "Recalculer r pour chaque token", "Même graine : clé + 4 tokens précédents.", 6.2, 15),
-            numbered(3, "Additionner les preuves", "S = Σ −ln(1 − r) : un r proche de 1 pèse lourd.", 6.2, 15),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.38).move_to([LFT, 0.55, 0], aligned_edge=LEFT)
-        self.play(FadeIn(steps[0], shift=UP * 0.1))
-
-        # bande de tokens avec leur r (texte tatoué : r élevés)
-        ox = 0.9
-        words = ["j'ai", "vu", "un", "oiseau", "bleu", "qui", "chantait", "fort"]
-        rs = [0.97, 0.88, 0.99, 0.93, 0.71, 0.96, 0.84, 0.98]
-        strip = VGroup()
-        for w, r in zip(words, rs):
-            box = panel(0.66, 2.0, TILE, radius=0.08)
-            bar = Rectangle(width=0.42, height=1.45 * r, fill_color=BRIGHT_PURPLE, fill_opacity=1, stroke_width=0)
-            bar.move_to(box.get_bottom() + UP * 0.1, aligned_edge=DOWN)
-            lab = body(w, 13, TEXT).move_to(box.get_top() + DOWN * 0.2)
-            if lab.width > 0.62:
-                lab.scale_to_fit_width(0.62)
-            strip.add(VGroup(box, bar, lab))
-        strip.arrange(RIGHT, buff=0.05).move_to([ox, 1.1, 0], aligned_edge=LEFT)
-        self.play(LaggedStart(*[FadeIn(VGroup(s[0], s[2])) for s in strip], lag_ratio=0.05), run_time=0.8)
-        self.next_slide()
-
-        self.play(FadeIn(steps[1], shift=UP * 0.1))
-        self.play(LaggedStart(*[GrowFromEdge(s[1], DOWN) for s in strip], lag_ratio=0.08), run_time=1.2)
-        rlab = body("hauteur = r : presque tous proches de 1", 14, GREY_NAVY).next_to(strip, DOWN, buff=0.12
-                                                                                       ).align_to(strip, LEFT)
-        self.play(FadeIn(rlab))
-        self.next_slide()
-
-        # score qui s'accumule puis densité Gamma(200, 1)
-        self.play(FadeIn(steps[2], shift=UP * 0.1))
-        S = ValueTracker(0)
-        target = sum(-math.log(1 - r) for r in rs)
-        spos = rlab.get_corner(DL) + DOWN * 0.42
-        stext = live_text(lambda: f"S = {S.get_value():.1f}".replace(".", ",") +
-                          f" sur {len(words)} tokens  (≈ {len(words)} sans tatouage)", 17, TEXT, pos=spos)
-        self.add(stext)
-        self.play(S.animate.set_value(target), LaggedStart(*[Indicate(s[1], color=BRIGHT_PURPLE, scale_factor=1.15)
-                                                             for s in strip], lag_ratio=0.08), run_time=1.6)
-        self.next_slide()
-
-        # courbe : loi de S sur un texte non tatoué de 200 tokens
-        px0, py0, pw, ph = 0.9, -2.45, 5.6, 3.5
-        xmin, xmax = 150.0, 340.0
-
-        def to_scene(x, y):
-            return np.array([px0 + (x - xmin) / (xmax - xmin) * pw, py0 + y / 0.03 * ph, 0])
-
-        def pdf(x, k=200):
-            return math.exp((k - 1) * math.log(x) - x - math.lgamma(k))
-
-        xs = np.linspace(xmin, xmax, 160)
-        curve = VMobject(color=TEXT, stroke_width=3).set_points_smoothly([to_scene(x, pdf(x)) for x in xs])
-        axis = Line(to_scene(xmin, 0), to_scene(xmax, 0), color=TEXT, stroke_width=1.5)
-        cap = body("loi de S pour un texte humain de 200 tokens : Gamma(200, 1)", 13, GREY_NAVY)
-        cap.move_to(to_scene(xmin, 0.03) + UP * 0.25, aligned_edge=LEFT)
-        thr = 274.56
-        reg_pts = [to_scene(thr, 0)] + [to_scene(x, pdf(x)) for x in np.linspace(thr, xmax, 40)] + [to_scene(xmax, 0)]
-        region = Polygon(*reg_pts, fill_color=BRIGHT_PURPLE, fill_opacity=0.25, stroke_width=0)
-        thr_line = DashedLine(to_scene(thr, 0), to_scene(thr, 0.022), color=BRIGHT_PURPLE, dash_length=0.08)
-        thr_lab = body("seuil p < 10⁻⁶", 13, BRIGHT_PURPLE).next_to(thr_line, UP, buff=0.05)
-        self.play(FadeOut(stext), FadeOut(rlab), FadeOut(strip), run_time=0.4)
-        self.play(Create(axis), FadeIn(cap), Create(curve), run_time=1.2)
-        self.play(Create(thr_line), FadeIn(region), FadeIn(thr_lab))
-        marks = [(205, "humain", "p = 0,35", GREY_NAVY), (260, "retouché", "p = 5·10⁻⁵", KICKER),
-                 (320, "tatoué", "p = 2·10⁻¹³", BRIGHT_PURPLE)]
-        for x, who, pv, col in marks:
-            d = Dot(to_scene(x, 0), radius=0.08, color=col)
-            lab = VGroup(body(who, 13, col, weight=BOLD), body(pv, 12, col)).arrange(DOWN, buff=0.03)
-            lab.next_to(d, DOWN, buff=0.1)
-            self.play(GrowFromCenter(d), FadeIn(lab, shift=UP * 0.05), run_time=0.5)
-        nt = para("Texte non tatoué : chaque terme vaut 1 en moyenne, S suit une loi Gamma(n, 1). On en déduit une "
-                  "p-value exacte, avec un seuil fixé à l'avance.", 14, 5.4, GREY_NAVY)
-        nt.move_to([LFT, -2.75, 0], aligned_edge=LEFT)
-        self.play(FadeIn(nt))
-        self.next_slide(notes="La détection ne demande que la clé et le tokenizer. On recalcule pour chaque token le r "
-                              "qu'il avait reçu, et on additionne −ln(1 − r). Sur un texte humain, chaque terme suit "
-                              "une loi exponentielle de moyenne 1 et la somme une loi Gamma(n, 1). Sur un texte "
-                              "tatoué, les r sont proches de 1 et le score s'envole. Les scores sont illustratifs ; "
-                              "les p-values correspondent bien à Gamma(200, 1). Nuances : fenêtres répétées ignorées, "
-                              "peu de signal sur les textes courts ou peu aléatoires.")
-
     # ---- 21 -----------------------------------------------------------------------------------------------
     def s21_deployeur(self):
         self.stage("Ce que ça change pour un déployeur", kicker="En pratique")
-        items = [(key_icon(0.6), "La clé est l'actif", "Qui détient la clé peut détecter… et forger. Elle se gère "
-                  "comme un secret : coffre, rotation, une clé par service ou par client."),
-                 (sliders(0.7), "Un réglage du service", "Le même modèle open-weights peut être servi tatoué ou non : "
-                  "la conformité dépend de l'hébergement, pas du fichier de poids."),
-                 (magnifier(0.7), "Une vérification ouverte", "Clé + tokenizer suffisent : un tiers de confiance peut "
-                  "vérifier sans le modèle. Plusieurs clés testées imposent des seuils plus stricts.")]
-        cards = VGroup(*[ccard(4.2, 3.6, t, d, extra=None) for _, t, d in items]).arrange(RIGHT, buff=0.27)
-        cards.move_to([0, 0.3, 0])
+        items = [(key_icon(0.6), "La clef est l'actif", "Qui détient la clef peut détecter… et forger."),
+                 (sliders(0.7), "Un réglage du service", "Le même modèle open-weights peut être servi tatoué ou non."),
+                 (magnifier(0.7), "Une vérification ouverte", "Clef + tokenizer suffisent : un tiers de confiance peut "
+                  "vérifier sans le modèle.")]
+        cards = VGroup(*[ccard(4.2, 2.7, t, d, extra=None) for _, t, d in items]).arrange(RIGHT, buff=0.27)
+        cards.move_to([0, 0.15, 0])
         icons = VGroup()
         for c, (ic, _, _) in zip(cards, items):
             c[1].shift(DOWN * 0.8)
@@ -1538,45 +1447,13 @@ class Watermarking(CraftSlide):
                               "Pour une plateforme qui sert plusieurs LLM open source chez plusieurs hébergeurs, le "
                               "tatouage se configure au niveau de la couche d'inférence, uniformément.")
 
-    # ---- 22 -----------------------------------------------------------------------------------------------
-    def s22_limites(self):
-        self.stage("Ce que le tatouage ne résout pas", kicker="Limites")
-        cols = ["Situation", "Effet", "Parade"]
-        rows = [("Paraphrase par un autre LLM, traduction", "Signal fortement affaibli",
-                 "Textes longs, détection par fenêtres"),
-                ("Textes courts ou contraints (code, réponses factuelles)", "Trop peu d'entropie pour marquer",
-                 "Compléter par métadonnées et journalisation"),
-                ("Fuite ou vol de la clé", "Effacement ou contrefaçon de la marque", "Clés en coffre, rotation, "
-                 "cloisonnement"),
-                ("Modèle open-weights servi sans tatouage", "Aucun marquage", "Exigence contractuelle chez l'hébergeur"),
-                ("Multiplicité des clés et détecteurs", "Puissance de détection en baisse",
-                 "Standards et registres interopérables")]
-        widths = [5.0, 3.9, 4.24]
-        xs = [LFT + sum(widths[:i]) for i in range(3)]
-        y0, rh = 1.8, 0.88
-        header = VGroup(*[label(c, 14, GREY_TEXT).move_to([x + 0.15, y0, 0], aligned_edge=LEFT)
-                          for c, x in zip(cols, xs)])
-        self.play(FadeIn(header), Create(Line([LFT, y0 - 0.3, 0], [RGT, y0 - 0.3, 0], color=BRIGHT_PURPLE,
-                                              stroke_width=2)))
-        for i, r in enumerate(rows):
-            y = y0 - 0.3 - rh * (i + 0.5)
-            cells = VGroup(*[(para(c, 16, w - 0.3, TEXT, BOLD) if j == 0 else para(c, 15, w - 0.3, TEXT_SOFT)
-                              ).move_to([x + 0.15, y, 0], aligned_edge=LEFT)
-                             for j, (c, x, w) in enumerate(zip(r, xs, widths))])
-            line = Line([LFT, y - rh / 2, 0], [RGT, y - rh / 2, 0], color=RULE, stroke_width=1)
-            self.play(FadeIn(cells, shift=UP * 0.08), Create(line), run_time=0.45)
-        self.next_slide(notes="Le tatouage n'est pas une solution miracle, d'où l'approche multicouche du code de "
-                              "bonnes pratiques. Plus on teste de clés, plus il faut un seuil strict, et plus la "
-                              "détection perd en puissance.")
-
     # ---- 23 -----------------------------------------------------------------------------------------------
     def s23_retenir(self):
         self.stage("À retenir", kicker="Conclusion")
         pts = ["Depuis le 2 août 2026, l'article 50 impose un marquage lisible par machine : c'est au fournisseur de "
                "marquer.",
-               "Un tatouage n'est pas un détecteur de style : il se vérifie avec une clé et une p-value.",
-               "Pour le texte, on biaise l'échantillonnage (KGW, SynthID, Gumbel) : efficace sur les textes longs, "
-               "fragile face à la paraphrase.",
+               "Un tatouage n'est pas un détecteur de style : il se vérifie avec une clef et une p-value.",
+               "Pour le texte, on biaise l'échantillonnage (KGW, SynthID, Gumbel).",
                "En production, c'est le moteur d'inférence (vLLM) qui tatoue, à combiner avec métadonnées signées et "
                "journalisation."]
         cards = VGroup()
@@ -1629,7 +1506,7 @@ class Watermarking(CraftSlide):
                             "Deux questions qui reviennent à chaque fois. Température 0 : décodage glouton, il n'y a "
                             "plus d'aléa à remplacer, donc rien à tatouer sans modifier les réponses. Décodage "
                             "spéculatif : le brouillon et la vérification doivent rester cohérents ; vLLM utilise une "
-                            "clé pour chacun.")
+                            "clef pour chacun.")
 
     # ---- 24 -----------------------------------------------------------------------------------------------
     def s24_synthid(self):
@@ -1645,7 +1522,7 @@ class Watermarking(CraftSlide):
                       "Détecteur bayésien à trois états : tatoué, non tatoué, incertain"], 5.7, 15)
         b2 = bullets(["Texte entièrement réécrit ou traduit : confiance fortement réduite",
                       "Réponses factuelles, peu de liberté de choix : signal faible",
-                      "Ne reconnaît que ses propres clés : pas de détecteur universel"], 5.7, 15)
+                      "Ne reconnaît que ses propres clefs : pas de détecteur universel"], 5.7, 15)
         c1 = ccard(6.35, 3.9, "SynthID Text", extra=b1, accent=True)
         c2 = ccard(6.35, 3.9, "Limites annoncées par Google", extra=b2)
         VGroup(c1, c2).arrange(RIGHT, buff=0.42).move_to([0, -0.85, 0])
