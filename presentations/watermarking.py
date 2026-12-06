@@ -257,6 +257,7 @@ class Watermarking(CraftSlide):
         self.s03_sand()
         self.s04_musset()
         self.s05_stegano()
+        self.s05b_dots()
         self.s06_tatouage()
         self.s07_compare()
         self.s08_chaine()
@@ -404,6 +405,102 @@ class Watermarking(CraftSlide):
                               "rend le message illisible, mais son existence est visible ; la stéganographie cache "
                               "l'existence même du message. Une lettre chiffrée attire l'attention, la lettre de Sand "
                               "non. Le tatouage numérique est un cousin de la stéganographie.")
+
+    # ---- points jaunes des imprimantes -------------------------------------------------------------------
+    def s05b_dots(self):
+        self.stage("Les points jaunes des imprimantes", kicker="Introduction · Un exemple concret")
+        self.add(source("EFF, « DocuColor Tracking Dot Decoding Guide » (2005) ; Errata Security, analyse du "
+                        "document publié par The Intercept (2017)"))
+        YEL, NIGHT = "#F7D44C", "#1B1F3B"
+        # -- une page imprimée, en apparence anodine
+        pc = np.array([LFT + 1.55, -0.45, 0])
+        page = panel(2.9, 3.8, BLANC, RULE, radius=0.05).move_to(pc)
+        lines = VGroup(Line(LEFT * 0.9, RIGHT * 0.5, color=TEXT, stroke_width=5).move_to(pc + UP * 1.5 + LEFT * 0.3))
+        for i, w in enumerate((2.2, 2.3, 2.0, 2.3, 1.6, 2.3, 2.2, 1.9, 2.3, 1.2)):
+            ln = Line(LEFT * w / 2, RIGHT * w / 2, color=RULE, stroke_width=4)
+            lines.add(ln.move_to(pc + UP * (1.1 - i * 0.29) + LEFT * (2.3 - w) / 2))
+        faint = VGroup(*[Dot(pc + np.array([-1.3 + c * 0.2 + (r % 2) * 0.1, 1.75 - r * 0.25, 0]), radius=0.008,
+                             color=YEL, fill_opacity=0.55) for r in range(15) for c in range(13)])
+        cap = para("Une page sortie d'une imprimante laser couleur. À l'œil nu : rien.", 14, 3.0, GREY_NAVY)
+        cap.next_to(page, DOWN, buff=0.18)
+        self.play(FadeIn(page), LaggedStart(*[Create(l) for l in lines], lag_ratio=0.08), run_time=1.0)
+        self.add(faint)
+        self.play(FadeIn(cap))
+        self.next_slide()
+
+        # -- à la loupe et sous lumière bleue : une grille de 15 × 8 points
+        spot = Square(0.42, color=BRIGHT_PURPLE, stroke_width=2.5).move_to(pc + np.array([0.75, -1.35, 0]))
+        mag = magnifier(1.1).move_to(pc + np.array([1.6, 0.6, 0]))
+        zx0, zx1, zy0, zy1 = LFT + 3.7, RGT, 2.05, -0.85
+        zoom = panel(zx1 - zx0, zy0 - zy1, NIGHT, radius=0.12).move_to([(zx0 + zx1) / 2, (zy0 + zy1) / 2, 0])
+        l1 = Line(spot.get_corner(UR), zoom.get_corner(UL), color=BRIGHT_PURPLE, stroke_width=1.2)
+        l2 = Line(spot.get_corner(DR), zoom.get_corner(DL), color=BRIGHT_PURPLE, stroke_width=1.2)
+        ztitle = body("À la loupe, sous lumière bleue", 13, BLANC).move_to(zoom.get_corner(UL) + RIGHT * 0.25 +
+                                                                          DOWN * 0.25, aligned_edge=UL)
+        # codage Xerox DocuColor : 15 colonnes × 8 lignes ; ligne 1 et colonne 1 = parité ; 7 bits par colonne
+        vals = {2: 20, 5: 6, 6: 9, 7: 5, 8: 17, 11: 29, 12: 53, 13: 52, 14: 18}
+        bits = [[0] * 15 for _ in range(8)]
+        for c, v in vals.items():
+            for r in range(7):
+                bits[r + 1][c - 1] = (v >> (6 - r)) & 1
+        for c in range(1, 15):
+            bits[0][c] = 1 - sum(bits[r][c] for r in range(1, 8)) % 2
+        for r in range(8):
+            bits[r][0] = 1 - sum(bits[r][1:]) % 2
+        dx, dy = 0.5, 0.235
+        gx0 = (zx0 + zx1) / 2 - 7 * dx
+        gy0 = zy0 - 0.74
+
+        def gp(r, c):
+            return np.array([gx0 + c * dx, gy0 - r * dy, 0])
+
+        grid = VGroup(*[Dot(gp(r, c), radius=0.012, color=GREY_TEXT, fill_opacity=0.5) for r in range(8)
+                        for c in range(15)])
+        dots = VGroup(*[Dot(gp(r, c), radius=0.065, color=YEL) for r in range(8) for c in range(15) if bits[r][c]])
+        self.play(Create(spot), FadeIn(mag, shift=LEFT * 0.2), run_time=0.6)
+        self.play(mag.animate.move_to(spot.get_center() + np.array([0.12, -0.12, 0])), run_time=0.6)
+        self.play(Create(l1), Create(l2), FadeIn(zoom), run_time=0.6)
+        self.play(FadeIn(ztitle), FadeIn(grid), LaggedStart(*[GrowFromCenter(d) for d in dots], lag_ratio=0.02),
+                  run_time=1.4)
+        legend = body("Grille de 15 × 8 points de 0,1 mm, répétée sur toute la page", 12, LAVANDE)
+        legend.move_to([(zx0 + zx1) / 2, zy1 + 0.22, 0])
+        self.play(FadeIn(legend))
+        self.next_slide()
+
+        # -- décodage : chaque colonne est un nombre écrit en binaire
+        groups = [((2, 2), "minute", "20"), ((5, 5), "heure", "06"), ((6, 6), "jour", "09"), ((7, 7), "mois", "05"),
+                  ((8, 8), "année", "17"), ((11, 14), "n° de série", "29 53 52 18")]
+        hl, labs = VGroup(), VGroup()
+        for (c0, c1), name, v in groups:
+            x0, x1 = gp(0, c0 - 1)[0] - 0.2, gp(0, c1 - 1)[0] + 0.2
+            hl.add(RoundedRectangle(width=x1 - x0, height=8 * dy + 0.1, corner_radius=0.08, stroke_color=BRIGHT_PURPLE,
+                                    stroke_width=2.5, fill_opacity=0).move_to([(x0 + x1) / 2, gy0 - 3.5 * dy, 0]))
+            lab = VGroup(head(v, 14, BRIGHT_PURPLE), body(name, 10, GREY_NAVY)).arrange(DOWN, buff=0.04)
+            labs.add(lab.move_to([(x0 + x1) / 2, zy1 - 0.42, 0]))
+        par = body("1re ligne et 1re colonne : bits de parité", 12, LAVANDE)
+        par.move_to(zoom.get_corner(UR) + LEFT * 0.25 + DOWN * 0.25, aligned_edge=UR)
+        self.play(LaggedStart(*[AnimationGroup(Create(h), FadeIn(l, shift=UP * 0.08)) for h, l in zip(hl, labs)],
+                              lag_ratio=0.3), run_time=1.8)
+        self.play(FadeIn(par))
+        res = rich_line([("→ imprimé le ", "n"), ("9 mai 2017 à 6 h 20", "b"), (" sur l'imprimante ", "n"),
+                         ("n° 29535218", "b")], 17, TEXT, BRIGHT_PURPLE)
+        res.move_to([(zx0 + zx1) / 2, -1.78, 0])
+        self.play(FadeIn(res, shift=UP * 0.08))
+        self.next_slide()
+
+        # -- un cas réel
+        card = ccard(zx1 - zx0, 1.2, "Affaire Reality Winner (2017)",
+                     "The Intercept publie le scan d'un rapport de la NSA. Les points jaunes, restés sur l'image, "
+                     "donnent la date, l'heure et le numéro de série de l'imprimante.", accent=True, tsize=16, size=14,
+                     pad=0.2)
+        card.move_to([(zx0 + zx1) / 2, -2.72, 0])
+        self.play(FadeIn(card, shift=UP * 0.1))
+        self.next_slide(notes="Depuis les années 1990, beaucoup d'imprimantes laser couleur ajoutent à chaque page "
+                              "une grille de points jaunes presque invisibles. L'EFF l'a décodée en 2005 sur les "
+                              "Xerox DocuColor : chaque colonne code en binaire une partie de la date, de l'heure et du "
+                              "numéro de série. En 2017, ces points étaient visibles sur le scan d'un document de la NSA "
+                              "publié par The Intercept. C'est un tatouage au sens strict : invisible, il résiste à la "
+                              "photocopie et au scan, et il identifie la source.")
 
     # ---- 6 ------------------------------------------------------------------------------------------------
     def s06_tatouage(self):
