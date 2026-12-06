@@ -1,4 +1,4 @@
-"""« Watermarking des contenus générés par IA » — version Manim de la présentation (25 slides) avec le style Craft AI.
+"""« Watermarking des contenus générés par IA » — version Manim de la présentation (27 slides) avec le style Craft AI.
 
     manim -ql presentations/watermarking.py Watermarking          # aperçu (-qh pour la HD)
     manim-slides Watermarking                                     # présentation
@@ -200,6 +200,56 @@ def live_text(fn, size=20, color=TEXT, font=None, pos=None, anchor=LEFT):
     return always_redraw(make)
 
 
+GREEN_BG = "#D7F0E3"
+RED_BG = "#F9DCD7"
+
+
+def box_text(text, size, width=None, fill=BLANC, stroke=None, h=None, font=None):
+    """Texte dans une boîte arrondie (largeur fixe ou ajustée au texte)."""
+    t = _text(text, font, size, color=TEXT, weight=BOLD) if font else body(text, size, TEXT)
+    w = width or t.width + 0.26
+    hh = h or t.height + 0.3
+    if t.width > w - 0.12:
+        t.scale_to_fit_width(w - 0.12)
+    b = RoundedRectangle(width=w, height=hh, corner_radius=0.08, fill_color=fill, fill_opacity=1,
+                         stroke_color=stroke or fill, stroke_width=1.5 if stroke else 0)
+    return Tile(b, t.move_to(b))
+
+
+class Tile(VGroup):
+    """Boîte + texte ; `colorize` ne recolore que la boîte (animable via `tile.animate.colorize(...)`)."""
+
+    def colorize(self, green):
+        fill, st = (GREEN_BG, GREEN) if green else (RED_BG, RED_T)
+        self[0].set_fill(fill, 1).set_stroke(st, 2)
+        return self
+
+
+def arrow_between(a, b, color=BRIGHT_PURPLE):
+    return Arrow(a.get_right(), b.get_left(), buff=0.06, color=color, stroke_width=3, tip_length=0.14)
+
+
+def paint(t, green, run_time=None):
+    """Animation : colore une boîte-token en vert (liste verte) ou rouge."""
+    b = t.animate(run_time=run_time) if run_time else t.animate
+    return b.colorize(green)
+
+
+def paint_now(t, green):
+    return t.colorize(green)
+
+
+def flow_words(mobs, width, gap=0.08, line=0.52):
+    """Dispose des mots en lignes successives (comme un paragraphe) dans `width` unités."""
+    x = y = 0.0
+    for m in mobs:
+        if x > 0 and x + m.width > width:
+            x, y = 0.0, y - line
+        m.move_to([x, y, 0], aligned_edge=LEFT)
+        x += m.width + gap
+    return VGroup(*mobs)
+
+
 # --------------------------------------------------------------------------------------------------------------
 class Watermarking(CraftSlide):
     deck_title = "Watermarking"
@@ -219,7 +269,9 @@ class Watermarking(CraftSlide):
         self.s12_types()
         self.s13_donnees()
         self.s14_llm()
-        self.s15_kgw()
+        self.s15a_kgw_listes()
+        self.s15b_kgw_generation()
+        self.s15c_kgw_detection()
         self.s16_criteres()
         self.s17_vllm()
         self.s18_vllm_schema()
@@ -698,116 +750,339 @@ class Watermarking(CraftSlide):
                               "le choix de façon reproductible avec une clé. Le contenu reste naturel mais porte une "
                               "signature statistique.")
 
-    # ---- 15 -----------------------------------------------------------------------------------------------
-    def s15_kgw(self):
-        self.stage("KGW : les listes vertes et rouges", kicker="Tatouer un LLM · Exemple d'algorithme")
-        src = source("Kirchenbauer et al., « A Watermark for Large Language Models », ICML 2023")
-        self.add(src)
-        # --- génération (gauche)
-        gx = LFT
-        gtitle = head("Génération", 22, KICKER).move_to([gx, 1.95, 0], aligned_edge=LEFT)
-        prev = VGroup(panel(1.4, 0.55, BLANC, RULE), body("« chat »", 16, TEXT))
-        prev[1].move_to(prev[0])
-        prev.move_to([gx, 1.15, 0], aligned_edge=LEFT)
-        plus = body("+", 22, TEXT).next_to(prev, RIGHT, buff=0.2)
-        k = key_icon(0.5).next_to(plus, RIGHT, buff=0.2)
-        arr = Arrow(k.get_right(), k.get_right() + RIGHT * 0.9, buff=0.08, color=BRIGHT_PURPLE, stroke_width=3,
-                    tip_length=0.14)
-        seed = VGroup(panel(1.5, 0.55, LAVANDE, BRIGHT_PURPLE), body("graine", 16, KICKER))
-        seed[1].move_to(seed[0])
-        seed.next_to(arr, RIGHT, buff=0.08)
-        self.play(FadeIn(gtitle), FadeIn(prev), FadeIn(plus), FadeIn(k))
-        self.play(GrowArrow(arr), FadeIn(seed, scale=0.9))
-        # vocabulaire de 16 tokens
-        rnd = random.Random(7)
-        green_idx = set(rnd.sample(range(16), 4))
-        vocab = VGroup(*[Square(0.34, fill_color=GREY_CARD, fill_opacity=1, stroke_color=BLANC, stroke_width=2)
-                         for _ in range(16)]).arrange(RIGHT, buff=0.04)
-        vocab.move_to([gx, 0.3, 0], aligned_edge=LEFT)
-        vlab = body("vocabulaire", 13, GREY_TEXT).next_to(vocab, DOWN, buff=0.1).align_to(vocab, LEFT)
-        self.play(FadeIn(vocab), FadeIn(vlab))
-        self.play(LaggedStart(*[sq.animate.set_fill(GREEN if i in green_idx else RED_T)
-                                for i, sq in enumerate(vocab)], lag_ratio=0.05), run_time=1.2)
-        gam = body("γ = 25 % de tokens verts, tirés par la graine", 15, GREY_NAVY).next_to(vlab, RIGHT, buff=0.3)
-        self.play(FadeIn(gam))
+    # ---- 15 : KGW en trois slides ---------------------------------------------------------------------------
+    KGW_SRC = "Kirchenbauer et al., « A Watermark for Large Language Models », ICML 2023"
+
+    def s15a_kgw_listes(self):
+        self.stage("KGW 1/3 : construire les listes vertes et rouges", kicker="Tatouer un LLM · KGW")
+        self.add(source(self.KGW_SRC))
+
+        # -- la graine : token précédent + clé secrète -> hachage -> graine
+        y = 1.6
+        prev = box_text("« chat »", 18, 1.55, BLANC, RULE)
+        prev_lab = body("token précédent", 12, GREY_TEXT)
+        plus = body("+", 24, TEXT)
+        k = key_icon(0.55)
+        k_lab = body("clé secrète K", 12, GREY_TEXT)
+        hsh = box_text("hachage", 17, 1.6, TILE)
+        seed = box_text("graine = 4817", 17, 2.1, LAVANDE, BRIGHT_PURPLE)
+        mix = box_text("mélange du vocabulaire", 17, 3.1, TILE)
+        row = VGroup(prev, plus, k, hsh, seed, mix).arrange(RIGHT, buff=0.42).move_to([0, y, 0])
+        plus.shift(LEFT * 0.12)
+        k.shift(LEFT * 0.2)
+        prev_lab.next_to(prev, DOWN, buff=0.08)
+        k_lab.next_to(k, DOWN, buff=0.12)
+        a1 = arrow_between(k, hsh)
+        a2 = arrow_between(hsh, seed)
+        a3 = arrow_between(seed, mix)
+        self.play(FadeIn(prev, shift=RIGHT * 0.1), FadeIn(prev_lab))
+        self.play(FadeIn(plus), FadeIn(k, shift=DOWN * 0.1), FadeIn(k_lab))
+        self.play(GrowArrow(a1), FadeIn(hsh))
+        self.play(Indicate(hsh[0], color=BRIGHT_PURPLE, scale_factor=1.05), run_time=0.5)
+        self.play(GrowArrow(a2), FadeIn(seed, scale=0.9))
+        self.play(GrowArrow(a3), FadeIn(mix))
         self.next_slide()
 
-        # logits : bonus δ aux verts
-        base = [1.6, 1.3, 1.15, 0.9, 0.75, 0.6]
-        isg = [False, True, False, False, True, False]
-        names = ["tapis", "lit", "sol", "banc", "coussin", "toit"]
-        bx0, by0 = gx + 0.1, -2.8
-        bars = VGroup()
-        for i, (v, g, n) in enumerate(zip(base, isg, names)):
-            b = Rectangle(width=0.5, height=v, fill_color=GREEN if g else RED_T, fill_opacity=1, stroke_width=0)
-            b.move_to([bx0 + i * 0.85 + 0.25, by0, 0], aligned_edge=DOWN)
-            lab = body(n, 13, TEXT).next_to(b, DOWN, buff=0.08)
-            bars.add(VGroup(b, lab))
-        axis = Line([bx0 - 0.15, by0, 0], [bx0 + 6 * 0.85, by0, 0], color=TEXT, stroke_width=1.5)
-        ltitle = body("logits", 13, GREY_TEXT).move_to([bx0 - 0.1, by0 + 1.95, 0], aligned_edge=LEFT)
-        self.play(Create(axis), FadeIn(ltitle), LaggedStart(*[GrowFromEdge(b[0], DOWN) for b in bars],
-                                                            lag_ratio=0.1), FadeIn(VGroup(*[b[1] for b in bars])))
-        boosts = []
-        anims = []
-        for b, g in zip(bars, isg):
+        # -- le vocabulaire est mélangé avec la graine ; les γ = 25 % premiers sont verts
+        words = ["tapis", "lit", "sol", "canapé", "toit", "banc", "coussin", "fauteuil", "muret", "rebord",
+                 "plaid", "parquet"]
+        n = len(words)
+        tw, gap, vy = 1.0, 0.08, 0.05
+        slots = [LFT + 0.06 + i * (tw + gap) + tw / 2 for i in range(n)]
+        tiles = VGroup(*[box_text(w, 14, tw, BLANC, RULE, h=0.5) for w in words])
+        for t, x in zip(tiles, slots):
+            t.move_to([x, vy, 0])
+        vlab = body("vocabulaire (12 tokens pour l'exemple ; ~100 000 en vrai)", 13, GREY_TEXT)
+        vlab.next_to(tiles, DOWN, buff=0.15).align_to(tiles, LEFT)
+        self.play(LaggedStart(*[FadeIn(t, shift=UP * 0.1) for t in tiles], lag_ratio=0.05), FadeIn(vlab))
+
+        def partition(seed_value):
+            order = list(range(n))
+            random.Random(seed_value).shuffle(order)       # order[slot] = indice du token
+            return order
+
+        order = partition(4817)
+        self.play(*[tiles[idx].animate.move_to([slots[s], vy, 0]) for s, idx in enumerate(order)],
+                  run_time=1.3, path_arc=0.6)
+        n_green = n // 4
+        b_g = Brace(VGroup(*[tiles[order[s]] for s in range(n_green)]), UP, buff=0.08, color=GREEN)
+        b_r = Brace(VGroup(*[tiles[order[s]] for s in range(n_green, n)]), UP, buff=0.08, color=RED_T)
+        t_g = body("γ = 25 % → liste verte", 14, GREEN, weight=BOLD).next_to(b_g, UP, buff=0.06)
+        t_r = body("75 % → liste rouge", 14, RED_T, weight=BOLD).next_to(b_r, UP, buff=0.06)
+        self.play(GrowFromCenter(b_g), FadeIn(t_g), GrowFromCenter(b_r), FadeIn(t_r))
+        self.play(*[paint(tiles[order[s]], s < n_green) for s in range(n)], run_time=0.8)
+        self.next_slide()
+
+        # -- on remet le vocabulaire dans l'ordre : les verts sont dispersés au hasard
+        self.play(FadeOut(VGroup(b_g, b_r, t_g, t_r)),
+                  *[t.animate.move_to([x, vy, 0]) for t, x in zip(tiles, slots)], run_time=1.2, path_arc=-0.6)
+        cap = para("Résultat : une partition aléatoire du vocabulaire, valable pour cette position uniquement.", 16,
+                   12.5, TEXT, MEDIUM).move_to([LFT, -0.9, 0], aligned_edge=LEFT)
+        self.play(FadeIn(cap, shift=UP * 0.08))
+        self.next_slide()
+
+        # -- position suivante : nouveau token précédent -> nouvelle graine -> nouvelles listes
+        prev2 = box_text("« dort »", 18, 1.55, BLANC, RULE).move_to(prev)
+        seed2 = box_text("graine = 9032", 17, 2.1, LAVANDE, BRIGHT_PURPLE).move_to(seed)
+        self.play(Transform(prev, prev2), run_time=0.6)
+        self.play(Indicate(hsh[0], color=BRIGHT_PURPLE, scale_factor=1.05), Transform(seed, seed2), run_time=0.7)
+        order2 = partition(9032)
+        greens2 = {order2[s] for s in range(n_green)}
+        self.play(*[paint(t, i in greens2) for i, t in enumerate(tiles)], run_time=0.9)
+        cap2 = para("Token suivant : la graine change, donc les listes changent. Elles dépendent uniquement de la clé "
+                    "et du token précédent.", 16, 12.5, TEXT, MEDIUM).move_to(cap, aligned_edge=LEFT)
+        self.play(Transform(cap, cap2))
+        self.next_slide()
+
+        cards = VGroup(
+            ccard(4.2, 1.75, "Recalculable", "Qui a la clé et le texte retrouve exactement les mêmes listes.",
+                  tsize=19, size=15),
+            ccard(4.2, 1.75, "Secret", "Sans la clé, les listes sont imprévisibles : impossible de les viser.",
+                  tsize=19, size=15),
+            ccard(4.2, 1.75, "Neutre pour un humain", "Un texte écrit sans la clé contient ≈ 25 % de verts, "
+                  "par pur hasard.", tsize=19, size=15),
+        ).arrange(RIGHT, buff=0.27).move_to([0, -2.35, 0])
+        self.play(stagger(list(cards), lag=0.2))
+        self.next_slide(notes="À chaque position, on hache le token précédent avec la clé secrète : on obtient une "
+                              "graine. Cette graine mélange le vocabulaire ; les γ = 25 % premiers tokens forment la "
+                              "liste verte, le reste la liste rouge. Au token suivant, le token précédent change, donc "
+                              "la graine et les listes changent. Point clé : n'importe qui ayant la clé peut "
+                              "recalculer les listes à partir du texte seul, sans le modèle. Et un humain, qui ignore "
+                              "la clé, tombe sur un token vert une fois sur quatre.")
+
+    def s15b_kgw_generation(self):
+        self.stage("KGW 2/3 : biaiser la génération", kicker="Tatouer un LLM · KGW")
+        self.add(source(self.KGW_SRC))
+        ctx = VGroup(body("Contexte :", 18, GREY_NAVY), body("« Le chat dort sur le … »", 20, TEXT, weight=MEDIUM)
+                     ).arrange(RIGHT, buff=0.2).move_to([LFT, 1.95, 0], aligned_edge=LEFT)
+        legend = VGroup(Square(0.22, fill_color=GREEN, fill_opacity=1, stroke_width=0), body("vert", 14, TEXT),
+                        Square(0.22, fill_color=RED_T, fill_opacity=1, stroke_width=0), body("rouge", 14, TEXT),
+                        body("(listes calculées pour cette position)", 13, GREY_TEXT)).arrange(RIGHT, buff=0.12)
+        legend.move_to([RGT, 1.95, 0], aligned_edge=RIGHT)
+        self.play(FadeIn(ctx), FadeIn(legend))
+
+        toks = [("tapis", 3.0, False, 44, 16), ("lit", 2.2, True, 20, 53), ("sol", 2.0, False, 16, 6),
+                ("canapé", 1.5, False, 10, 4), ("coussin", 1.2, True, 7, 20), ("banc", 0.6, False, 4, 1)]
+        # -- logits (gauche)
+        yb, sc, bw, bg = -0.65, 0.36, 0.62, 0.36
+        x0 = LFT + 0.35
+        axis = Line([x0 - 0.15, yb, 0], [x0 + 6 * (bw + bg), yb, 0], color=TEXT, stroke_width=1.5)
+        ltitle = head("Scores du modèle (logits)", 17, KICKER).move_to([LFT, 1.35, 0], aligned_edge=LEFT)
+        bars, names = VGroup(), VGroup()
+        for i, (t, lg, g, _, _) in enumerate(toks):
+            b = Rectangle(width=bw, height=lg * sc, fill_color=GREEN if g else RED_T, fill_opacity=1, stroke_width=0)
+            b.move_to([x0 + i * (bw + bg) + bw / 2, yb, 0], aligned_edge=DOWN)
+            bars.add(b)
+            names.add(body(t, 14, TEXT).next_to(b, DOWN, buff=0.1).set_y(yb - 0.22))
+        self.play(FadeIn(ltitle), Create(axis), LaggedStart(*[GrowFromEdge(b, DOWN) for b in bars], lag_ratio=0.1),
+                  FadeIn(names), run_time=1.2)
+
+        # -- probabilités sans tatouage (droite)
+        px = 0.55
+        ptitle = head("Probabilité du prochain token", 17, KICKER).move_to([px, 1.35, 0], aligned_edge=LEFT)
+        h1 = body("sans tatouage", 13, GREY_NAVY).move_to([px + 1.45, 0.95, 0], aligned_edge=LEFT)
+        h2 = body("avec tatouage", 13, BRIGHT_PURPLE, weight=BOLD).move_to([px + 3.75, 0.95, 0], aligned_edge=LEFT)
+        rows_y = [0.55 - i * 0.34 for i in range(len(toks))]
+        rnames = VGroup(*[body(t, 14, GREEN if g else RED_T, weight=BOLD).move_to([px, y, 0], aligned_edge=LEFT)
+                          for (t, _, g, _, _), y in zip(toks, rows_y)])
+
+        def pbar(v, x, y, color):
+            r = Rectangle(width=max(v / 100 * 3.0, 0.02), height=0.22, fill_color=color, fill_opacity=1,
+                          stroke_width=0).move_to([x, y, 0], aligned_edge=LEFT)
+            return VGroup(r, body(f"{v} %", 13, TEXT).next_to(r, RIGHT, buff=0.08))
+
+        before = VGroup(*[pbar(p0, px + 1.45, y, "#B9B9C6") for (_, _, _, p0, _), y in zip(toks, rows_y)])
+        self.play(FadeIn(ptitle), FadeIn(h1), FadeIn(rnames),
+                  LaggedStart(*[GrowFromEdge(b, LEFT) for b in before], lag_ratio=0.1), run_time=1.0)
+        sum1 = body("tokens verts : 27 %", 15, GREY_NAVY).move_to([px + 1.45, rows_y[-1] - 0.45, 0], aligned_edge=LEFT)
+        self.play(FadeIn(sum1))
+        self.next_slide()
+
+        # -- le biais : + δ sur les logits verts
+        boosts = VGroup()
+        for b, (_, _, g, _, _) in zip(bars, toks):
             if g:
-                bonus = Rectangle(width=0.5, height=0.6, fill_color=GREEN, fill_opacity=0.55, stroke_width=0)
-                bonus.next_to(b[0], UP, buff=0)
-                t = body("+δ", 14, GREEN).next_to(bonus, UP, buff=0.05)
-                boosts.append(VGroup(bonus, t))
-                anims.append(AnimationGroup(GrowFromEdge(bonus, DOWN), FadeIn(t)))
-        self.play(*anims, run_time=0.8)
+                r = Rectangle(width=bw, height=2.0 * sc, fill_color=GREEN, fill_opacity=0.45, stroke_color=GREEN,
+                              stroke_width=1.5).next_to(b, UP, buff=0)
+                boosts.add(VGroup(r, body("+δ", 15, GREEN, weight=BOLD).next_to(r, UP, buff=0.04)))
+        rule = body("δ = 2 ajouté aux logits des tokens verts", 14, GREEN, weight=BOLD).move_to([LFT, yb - 0.6, 0],
+                                                                                         aligned_edge=LEFT)
+        self.play(FadeIn(rule), LaggedStart(*[AnimationGroup(GrowFromEdge(bo[0], DOWN), FadeIn(bo[1]))
+                                            for bo in boosts], lag_ratio=0.3), run_time=1.0)
+        after = VGroup(*[pbar(p1, px + 3.75, y, GREEN if g else RED_T) for (_, _, g, _, p1), y in zip(toks, rows_y)])
+        self.play(FadeIn(h2), LaggedStart(*[GrowFromEdge(a, LEFT) for a in after], lag_ratio=0.1), run_time=1.1)
+        sum2 = body("tokens verts : 73 %", 15, BRIGHT_PURPLE, weight=BOLD).move_to([px + 3.75, rows_y[-1] - 0.45, 0],
+                                                                                   aligned_edge=LEFT)
+        self.play(TransformFromCopy(sum1, sum2))
         self.next_slide()
 
-        # --- détection (droite)
-        dx = 0.35
-        dbox = panel(RGT - dx, 5.35, LAVANDE, BRIGHT_PURPLE).move_to([dx, (TOP + BOT) / 2 - 0.05, 0], aligned_edge=LEFT)
-        dtitle = head("Détection", 22, BRIGHT_PURPLE).move_to(dbox.get_corner(UL) + RIGHT * 0.35 + DOWN * 0.42,
-                                                              aligned_edge=LEFT)
-        self.play(FadeIn(dbox), FadeIn(dtitle))
-        txt = body("On recalcule la couleur de chaque token avec la seule clé :", 15, TEXT_SOFT)
-        txt.next_to(dtitle, DOWN, buff=0.25).align_to(dtitle, LEFT)
-        self.play(FadeIn(txt))
-        n_tok = 40
-        rnd2 = random.Random(11)
-        colors = [GREEN if rnd2.random() < 0.6 else RED_T for _ in range(n_tok)]
-        grid = VGroup(*[Square(0.27, fill_color=BLANC, fill_opacity=1, stroke_color=RULE, stroke_width=1)
-                        for _ in range(n_tok)]).arrange_in_grid(rows=2, cols=20, buff=0.05)
-        grid.next_to(txt, DOWN, buff=0.25).align_to(txt, LEFT)
-        if grid.get_right()[0] > dbox.get_right()[0] - 0.3:
-            grid.scale_to_fit_width(dbox.get_right()[0] - 0.3 - grid.get_left()[0])
-            grid.align_to(txt, LEFT)
-        self.play(FadeIn(grid))
-        count = ValueTracker(0)
-        cpos = grid.get_corner(DL) + DOWN * 0.42
-        ctext = live_text(lambda: f"verts : {int(count.get_value())} / {n_tok}   (hasard : {n_tok // 4})", 17, TEXT,
-                          pos=cpos)
-        self.add(ctext)
-        greens = 0
+        # -- tirage au sort avec les nouvelles probabilités (roue « dépliée »)
+        ry = -2.3
+        total_w = RGT - LFT
+        segs, x = VGroup(), LFT
+        for t, _, g, _, p1 in toks:
+            w = total_w * p1 / 100
+            seg = Rectangle(width=w, height=0.5, fill_color=GREEN if g else RED_T, fill_opacity=0.85,
+                            stroke_color=BLANC, stroke_width=2).move_to([x, ry, 0], aligned_edge=LEFT)
+            grp = VGroup(seg)
+            if w > 0.9:
+                grp.add(body(t, 14, BLANC, weight=BOLD).move_to(seg))
+            segs.add(grp)
+            x += w
+        rl = body("Tirage au sort : chaque token occupe une part égale à sa probabilité", 14, GREY_NAVY)
+        rl.next_to(segs, DOWN, buff=0.12).align_to(segs, LEFT)
+        self.play(LaggedStart(*[FadeIn(s) for s in segs], lag_ratio=0.1), FadeIn(rl), run_time=0.8)
+        target = segs[1][0].get_center()[0] + 0.6
+        ptr = Triangle(fill_color=TEXT, fill_opacity=1, stroke_width=0).scale(0.13).rotate(PI)
+        ptr.move_to([LFT, ry + 0.42, 0])
+        self.play(FadeIn(ptr))
+        self.play(ptr.animate.move_to([RGT, ry + 0.42, 0]), run_time=0.8, rate_func=linear)
+        self.play(ptr.animate.move_to([target, ry + 0.42, 0]), run_time=1.3, rate_func=rate_functions.ease_out_cubic)
+        pick = box_text("→ « lit »", 17, 1.5, LAVANDE, GREEN).next_to(rl, RIGHT, buff=0.3)
+        self.play(Indicate(segs[1], color=GREEN, scale_factor=1.05), FadeIn(pick, shift=LEFT * 0.1))
+        self.next_slide()
+
+        # -- et ainsi de suite, token par token
+        self.play(FadeOut(VGroup(segs, rl, ptr, pick)), run_time=0.4)
+        gen = [("lit", 1), (",", 1), ("roulé", 1), ("en", 0), ("boule", 1), (",", 1), ("près", 1), ("du", 0),
+               ("radiateur", 1), ("qui", 1), ("ronronne", 1), ("doucement", 0), (".", 1)]
+        lead = body("Le chat dort sur le", 15, GREY_NAVY)
+        tiles = [box_text(w, 15, None, BLANC, RULE, h=0.44) for w, _ in gen]
+        line = flow_words([lead] + tiles, 12.9, gap=0.08).move_to([LFT, -2.1, 0], aligned_edge=LEFT)
+        cnt = ValueTracker(0)
+        ctr = live_text(lambda: f"tokens générés verts : {int(cnt.get_value())} / {len(gen)}   "
+                                f"(sans tatouage : ≈ {round(len(gen) / 4)})", 16, TEXT,
+                        pos=line.get_corner(DL) + DOWN * 0.32)
+        self.play(FadeIn(lead))
+        self.add(ctr)
+        c = 0
+        for t, (_, g) in zip(tiles, gen):
+            c += g
+            paint_now(t, bool(g))
+            self.play(FadeIn(t, shift=UP * 0.08), cnt.animate.set_value(c), run_time=0.25)
+        note = body("Chaque token a sa propre liste. Le biais est doux : un token rouge très probable (« en », "
+                    "« du ») peut encore sortir.", 14, GREY_NAVY)
+        if note.width > 12.9:
+            note.scale_to_fit_width(12.9)
+        note.move_to([LFT, -3.2, 0], aligned_edge=LEFT)
+        self.play(FadeIn(note))
+        self.next_slide(notes="Le modèle calcule ses scores comme d'habitude. KGW ajoute un bonus δ = 2 aux logits des "
+                              "tokens verts, puis on échantillonne normalement. Ici, « tapis » était favori à 44 % ; "
+                              "après le bonus, « lit », vert, passe à 53 % et les verts représentent 73 % de la masse. "
+                              "On répète à chaque token avec une nouvelle liste. Résultat : un texte naturel, mais "
+                              "avec beaucoup plus de verts que le hasard. Le bonus modifie la distribution du modèle : "
+                              "c'est la limite de KGW (distorsion).")
+        self.remove(ctr)
+
+    def s15c_kgw_detection(self):
+        self.stage("KGW 3/3 : vérifier qu'un texte est tatoué", kicker="Tatouer un LLM · KGW")
+        self.add(source(self.KGW_SRC))
+        wm = [("Le", 0), ("chat", 1), ("dort", 1), ("paisiblement", 1), ("sur", 0), ("le", 1), ("coussin", 1),
+              ("moelleux", 1), ("près", 0), ("de", 1), ("la", 1), ("fenêtre", 1), (",", 0), ("baigné", 1),
+              ("par", 1), ("un", 0), ("doux", 1), ("soleil", 1), ("d'hiver", 0), (".", 1)]
+        hu = [("Mon", 0), ("chat", 1), ("passe", 0), ("ses", 0), ("journées", 0), ("à", 1), ("dormir", 0), ("sur", 0),
+              ("le", 0), ("canapé", 1), (",", 0), ("surtout", 0), ("quand", 1), ("il", 0), ("fait", 0), ("froid", 0),
+              ("dehors", 1), ("le", 0), ("matin", 0), (".", 0)]
+        pw, ph, top = 6.36, 2.8, 2.1
+        panels = []
+        for k_, (title, words, acc) in enumerate((("Texte généré avec la clé", wm, True),
+                                                  ("Texte écrit par un humain", hu, False))):
+            x0 = LFT if k_ == 0 else RGT - pw
+            box = panel(pw, ph, LAVANDE if acc else TILE, BRIGHT_PURPLE if acc else None)
+            box.move_to([x0, top, 0], aligned_edge=UL)
+            tg = tag_soft(title, acc, 14).move_to(box.get_corner(UL) + RIGHT * 0.3 + DOWN * 0.3, aligned_edge=UL)
+            tiles = [box_text(w, 14, None, BLANC, RULE, h=0.38) for w, _ in words]
+            fl = flow_words(tiles, pw - 0.6, gap=0.07, line=0.46)
+            fl.move_to(tg.get_corner(DL) + DOWN * 0.25, aligned_edge=UL)
+            panels.append((box, tg, fl, words))
+        for box, tg, fl, _ in panels:
+            self.play(FadeIn(box), FadeIn(tg), LaggedStart(*[FadeIn(t) for t in fl], lag_ratio=0.03), run_time=0.9)
+        q = body("Question : lequel porte le tatouage ? À l'œil nu, impossible de le dire.", 15, GREY_NAVY)
+        q.move_to([0, top - ph - 0.3, 0])
+        self.play(FadeIn(q))
+        self.next_slide()
+
+        # -- le détecteur recalcule la liste de chaque position (clé + token précédent) et colore
+        self.play(FadeOut(q), run_time=0.3)
+        counters = []
         anims = []
-        for sq, c in zip(grid, colors):
-            anims.append(sq.animate.set_fill(c))
-        n_green = sum(1 for c in colors if c == GREEN)
-        self.play(LaggedStart(*anims, lag_ratio=0.06), count.animate.set_value(n_green), run_time=2.2,
-                  rate_func=linear)
-        formula = VGroup(panel(5.4, 0.7, BLANC), _text("z = (|s| − γT) / √(T·γ·(1−γ))", "Courier New", 20,
-                                                        color=TEXT, weight=BOLD))
-        formula[1].move_to(formula[0])
-        formula.next_to(ctext, DOWN, buff=0.35).align_to(txt, LEFT)
-        self.play(FadeIn(formula, shift=UP * 0.1))
-        ex = VGroup(body("Exemple : T = 200 tokens, 50 verts attendus par hasard.", 15, TEXT_SOFT),
-                    rich_line([("120 verts observés → ", "n"), ("z ≈ 11,4", "b"), (" → p ≈ 10⁻³⁰ : tatoué.", "n")],
-                              15, TEXT_SOFT, TEXT)).arrange(DOWN, aligned_edge=LEFT, buff=0.12)
-        ex.next_to(formula, DOWN, buff=0.3).align_to(txt, LEFT)
-        lim = body("Limite : le bonus δ déforme légèrement la distribution du modèle.", 13, GREY_NAVY)
-        lim.next_to(ex, DOWN, buff=0.25).align_to(txt, LEFT)
-        self.play(FadeIn(ex, shift=UP * 0.1))
-        self.play(FadeIn(lim))
-        self.next_slide(notes="À chaque pas, le token précédent et la clé déterminent quels tokens sont verts ; on "
-                              "leur donne un bonus δ. Un humain n'a aucune raison de choisir plus de verts que γ. Le "
-                              "test z est un test de proportion : (120 − 50) / √(200 × 0,25 × 0,75) ≈ 11,4. Défaut : "
-                              "le bonus modifie la distribution, ce que corrige l'approche Gumbel.")
-        self.remove(ctext)
+        for k_, (box, tg, fl, words) in enumerate(panels):
+            cnt = ValueTracker(0)
+            col = BRIGHT_PURPLE if k_ == 0 else TEXT
+            ctr = live_text(lambda c=cnt, n_=len(words): f"verts : {int(c.get_value())} / {n_}   (hasard : 5)", 16,
+                            col, pos=box.get_corner(DL) + RIGHT * 0.3 + UP * 0.32)
+            self.add(ctr)
+            counters.append((cnt, ctr))
+            scan = key_icon(0.4).move_to(fl[0].get_top() + UP * 0.22)
+            self.add(scan)
+            n_g = sum(g for _, g in words)
+            seq = []
+            for t, (_, g) in zip(fl, words):
+                seq.append(Succession(scan.animate(run_time=0.06).next_to(t, UP, buff=0.04),
+                                      paint(t, bool(g), run_time=0.12)))
+            anims.append(Succession(*seq))
+            anims.append(cnt.animate(run_time=0.18 * len(words), rate_func=linear).set_value(n_g))
+            counters[-1] = (cnt, ctr, scan)
+        self.play(*anims, run_time=3.6)
+        self.play(*[FadeOut(c[2]) for c in counters], run_time=0.3)
+        r1 = rich_line([("14 verts / 20  →  ", "n"), ("z = 4,65", "b"), ("  →  p ≈ 2·10⁻⁶ : tatoué", "n")], 16,
+                       BRIGHT_PURPLE, BRIGHT_PURPLE)
+        r2 = rich_line([("5 verts / 20  →  ", "n"), ("z = 0", "b"), ("  →  p = 0,5 : rien d'anormal", "n")], 16,
+                       GREY_NAVY, TEXT)
+        r1.move_to([LFT + 0.05, top - ph - 0.32, 0], aligned_edge=LEFT)
+        r2.move_to([RGT - pw + 0.05, top - ph - 0.32, 0], aligned_edge=LEFT)
+        self.play(FadeIn(r1, shift=UP * 0.08), FadeIn(r2, shift=UP * 0.08))
+        self.next_slide()
+
+        # -- le test statistique : formule + loi normale
+        fy = -1.6
+        formula = box_text("z = (|s| − γT) / √(T·γ·(1−γ))", 19, 6.0, BLANC, RULE, h=0.62, font="Courier New")
+        formula.move_to([LFT, fy, 0], aligned_edge=LEFT)
+        expl = VGroup(body("|s| : tokens verts observés      T : nombre de tokens", 14, TEXT_SOFT),
+                      body("γT : verts attendus par hasard (ici 0,25 × 20 = 5)", 14, TEXT_SOFT),
+                      body("z mesure l'écart à ce hasard, en écarts-types.", 14, TEXT_SOFT, weight=BOLD)
+                      ).arrange(DOWN, aligned_edge=LEFT, buff=0.1).next_to(formula, DOWN, buff=0.18).align_to(formula,
+                                                                                                             LEFT)
+        self.play(FadeIn(formula, shift=UP * 0.08))
+        self.play(FadeIn(expl))
+        # loi normale N(0, 1) : z d'un texte humain
+        cx0, cy0, cw, ch = 0.5, -2.85, 6.0, 1.4
+        zmin, zmax = -3.2, 6.0
+
+        def P(z, d):
+            return np.array([cx0 + (z - zmin) / (zmax - zmin) * cw, cy0 + d / 0.4 * ch, 0])
+
+        def phi(z):
+            return math.exp(-z * z / 2) / math.sqrt(2 * math.pi)
+
+        zs = np.linspace(zmin, zmax, 160)
+        curve = VMobject(color=TEXT, stroke_width=3).set_points_smoothly([P(z, phi(z)) for z in zs])
+        axis = Line(P(zmin, 0), P(zmax, 0), color=TEXT, stroke_width=1.5)
+        cap = body("z d'un texte humain : loi normale N(0, 1)", 13, GREY_NAVY).move_to(P(zmin, 0.4) + UP * 0.15,
+                                                                                   aligned_edge=LEFT)
+        thr = DashedLine(P(4, 0), P(4, 0.3), color=BRIGHT_PURPLE, dash_length=0.07)
+        thr_l = body("seuil z = 4 (p ≈ 3·10⁻⁵)", 12, BRIGHT_PURPLE).next_to(thr, UP, buff=0.04)
+        zone = body("zone « tatoué »", 12, BRIGHT_PURPLE, weight=BOLD).move_to(P(5.0, 0.12))
+        self.play(Create(axis), Create(curve), FadeIn(cap), run_time=1.0)
+        self.play(Create(thr), FadeIn(thr_l), FadeIn(zone))
+        for z, lab, colr in ((0.0, "humain\nz = 0", GREY_NAVY), (4.65, "tatoué\nz = 4,65", BRIGHT_PURPLE)):
+            d = Dot(P(z, 0), radius=0.09, color=colr)
+            t = body(lab, 12, colr, weight=BOLD).next_to(d, DOWN, buff=0.08)
+            self.play(GrowFromCenter(d), FadeIn(t), run_time=0.5)
+        self.next_slide()
+        long_ = para("Plus le texte est long, plus l'écart se creuse : 200 tokens dont 120 verts → z ≈ 11,4, "
+                     "p ≈ 10⁻³⁰. Inversement, une paraphrase qui remplace des tokens dilue les verts.", 14, 6.0,
+                     BRIGHT_PURPLE, MEDIUM)
+        long_.move_to(expl, aligned_edge=UL)
+        self.play(FadeOut(expl), FadeIn(long_, shift=UP * 0.08))
+        self.next_slide(notes="Le détecteur n'a besoin que de la clé et du tokenizer. Pour chaque token, il recalcule "
+                              "la liste verte à partir du token précédent, et regarde si le token y est. Sur le texte "
+                              "tatoué : 14 verts sur 20 alors que le hasard en donne 5. Sur le texte humain : 5 sur 20, "
+                              "exactement le hasard. Le test z mesure l'écart : (14 − 5) / √(20 × 0,25 × 0,75) ≈ 4,65, "
+                              "soit une probabilité d'environ 2 sur un million que ce soit le hasard. Plus le texte est "
+                              "long, plus la preuve est forte ; une paraphrase dilue le signal.")
+        for c in counters:
+            self.remove(c[1])
 
     # ---- 16 -----------------------------------------------------------------------------------------------
     def s16_criteres(self):

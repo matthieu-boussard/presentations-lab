@@ -57,7 +57,7 @@ manim-slides convert BackFromICML renders/back_from_icml/back_from_icml.html --o
 
 | Présentation | Contenu de `renders/…/` |
 |---|---|
-| Watermarking | `Watermarking.mp4` (1080p60, ≈ 155 s, vidéo continue) ; `watermarking.html` + `watermarking_assets/` (présentation autonome, 42 étapes) |
+| Watermarking | `Watermarking.mp4` (1080p60, ≈ 190 s, vidéo continue) ; `watermarking.html` + `watermarking_assets/` (présentation autonome, 52 étapes) |
 | Back from ICML | `BackFromICML.mp4` (1080p60, ≈ 82 s, vidéo continue) ; `back_from_icml.html` + `back_from_icml_assets/` (présentation autonome, à ouvrir dans un navigateur) |
 
 ## Présentations
@@ -65,7 +65,7 @@ manim-slides convert BackFromICML renders/back_from_icml/back_from_icml.html --o
 | Fichier | Classe | Slides | Contenu |
 |---|---|---|---|
 | [`presentations/back_from_icml.py`](presentations/back_from_icml.py) | `BackFromICML` | 15 | « Back from ICML 2026 » : la conférence, les chiffres, les entreprises, les tendances de recherche, les prix, les ateliers, ce que cela nous apporte. Reconstruite à partir du PDF `2026-10-26 Back from ICML.pdf` |
-| [`presentations/watermarking.py`](presentations/watermarking.py) | `Watermarking` | 25 | « Watermarking des contenus générés par IA » : stéganographie (lettres Sand/Musset), cryptographie vs stéganographie, chaîne d'un tatouage, AI Act art. 50, types de tatouage, KGW, critères, vLLM, Gumbel-max (insertion et détection), limites, SynthID. Animations des concepts techniques |
+| [`presentations/watermarking.py`](presentations/watermarking.py) | `Watermarking` | 27 | « Watermarking des contenus générés par IA » : stéganographie (lettres Sand/Musset), cryptographie vs stéganographie, chaîne d'un tatouage, AI Act art. 50, types de tatouage, KGW en 3 slides (listes vertes/rouges, génération biaisée, détection et test z), critères, vLLM, Gumbel-max (insertion et détection), limites, SynthID. Animations des concepts techniques |
 | [`presentations/example_deck.py`](presentations/example_deck.py) | `ExampleDeck` | 8 | Petit exemple générique pour démarrer (couverture, séparateur, contenu, citation, boutons, affirmation) |
 
 ## Créer une présentation
