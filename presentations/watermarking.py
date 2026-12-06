@@ -128,12 +128,10 @@ def source(text):
 
 
 def key_icon(s=0.5, color=BRIGHT_PURPLE):
-    ring = Circle(radius=s * 0.28, color=color, stroke_width=4)
-    shaft = Line(ring.get_right(), ring.get_right() + RIGHT * s * 0.75, color=color, stroke_width=4)
-    t1 = Line(shaft.get_end(), shaft.get_end() + DOWN * s * 0.2, color=color, stroke_width=4)
-    t2 = Line(shaft.get_end() + LEFT * s * 0.22, shaft.get_end() + LEFT * s * 0.22 + DOWN * s * 0.16,
-              color=color, stroke_width=4)
-    return VGroup(ring, shaft, t1, t2)
+    """Clé (silhouette « skeleton key », assets/watermarking/key.svg)."""
+    k = SVGMobject(os.path.join(ASSETS_WM, "key.svg"))
+    k.set_fill(color, 1).set_stroke(width=0)
+    return k.set_width(s * 1.9)
 
 
 def lock_icon(s=0.8, color=TEXT):
@@ -389,38 +387,37 @@ class Watermarking(CraftSlide):
                                               ).arrange(DOWN, aligned_edge=LEFT, buff=0.06)).arrange(RIGHT, buff=0.3)
         lt.move_to([xl, 0.6, 0])
         rt.move_to([xr, 0.6, 0])
-        self.play(Create(divider), FadeIn(vs), FadeIn(lt, shift=RIGHT * 0.2), FadeIn(rt, shift=LEFT * 0.2))
-
-        # gauche : le message est chiffré — visible mais illisible
+        # 1) cryptographie : le message est chiffré — visible mais illisible
         m_l = msg.copy()
         cipher = VGroup(panel(4.6, 0.75, LAVANDE), _text("Xk7#q9!pL2&vR4%Tz", "Courier New", 24, color=TEXT,
                                                         weight=BOLD)).move_to([xl, -0.55, 0])
         cipher[1].move_to(cipher[0])
-        # droite : le message disparaît dans une lettre anodine
+        ql = VGroup(para("Le message est illisible sans la clé, mais tout le monde voit qu'il y a un secret.", 16,
+                         4.8), tag_soft("Question de l'attaquant : « que dit-il ? »")).arrange(DOWN, aligned_edge=LEFT,
+                                                                                             buff=0.25)
+        ql.move_to([xl, -1.95, 0])
+        self.play(FadeIn(lt, shift=RIGHT * 0.2))
+        self.play(m_l.animate.scale(0.7).move_to(cipher), FadeIn(cipher[0]), run_time=0.9)
+        self.bring_to_front(m_l)
+        self.play(Transform(m_l, cipher[1]), run_time=0.9)
+        self.play(FadeIn(ql, shift=UP * 0.12))
+        self.next_slide(notes="Cryptographie : le message est rendu illisible, mais tout le monde voit qu'il existe. "
+                              "Pause, puis passer à la stéganographie.")
+
+        # 2) stéganographie : le message disparaît dans une lettre anodine
         m_r = msg.copy()
         cover = VGroup(panel(4.9, 0.75, BLANC, RULE), serif("« Je suis très émue de vous dire que j'ai… »", 16)
                        ).move_to([xr, -0.55, 0])
         cover[1].move_to(cover[0])
-        self.play(m_l.animate.scale(0.7).move_to(cipher), m_r.animate.scale(0.7).move_to(cover),
-                  FadeIn(cipher[0]), FadeIn(cover[0]), run_time=0.9)
-        self.bring_to_front(m_l, m_r)
-        self.play(Transform(m_l, cipher[1]), run_time=0.9)
-        self.play(m_r.animate.scale(0.15).set_opacity(0), FadeIn(cover[1]), run_time=1.0)
-        self.play(FadeOut(msg), run_time=0.3)
-
-        ql = VGroup(para("Le message est illisible sans la clé, mais tout le monde voit qu'il y a un secret.", 16,
-                         4.8), tag_soft("Question de l'attaquant : « que dit-il ? »")).arrange(DOWN, aligned_edge=LEFT,
-                                                                                             buff=0.25)
         qr = VGroup(para("Le message est invisible dans un support anodin : personne ne soupçonne qu'il existe.", 16,
                          4.8), tag_soft("Question de l'attaquant : « y a-t-il un message ? »", True)
                     ).arrange(DOWN, aligned_edge=LEFT, buff=0.25)
-        ql.move_to([xl, -1.95, 0])
         qr.move_to([xr, -1.95, 0])
-        self.play(stagger([ql, qr], lag=0.3))
-        self.next_slide()
-        foot = para("Les deux se combinent : on chiffre d'abord, puis on cache le texte chiffré.", 16, 10, GREY_NAVY)
-        foot.move_to([0, -3.1, 0])
-        self.play(FadeIn(foot, shift=UP * 0.1))
+        self.play(Create(divider), FadeIn(vs), FadeIn(rt, shift=LEFT * 0.2))
+        self.play(m_r.animate.scale(0.7).move_to(cover), FadeIn(cover[0]), run_time=0.9)
+        self.bring_to_front(m_r)
+        self.play(m_r.animate.scale(0.15).set_opacity(0), FadeIn(cover[1]), run_time=1.0)
+        self.play(FadeOut(msg), FadeIn(qr, shift=UP * 0.12))
         self.next_slide(notes="On nomme le procédé : la stéganographie, « l'écriture couverte ». La cryptographie "
                               "rend le message illisible, mais son existence est visible ; la stéganographie cache "
                               "l'existence même du message. Une lettre chiffrée attire l'attention, la lettre de Sand "
