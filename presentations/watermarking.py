@@ -273,13 +273,13 @@ class Watermarking(CraftSlide):
         self.s15b_kgw_generation()
         self.s15c_kgw_detection()
         self.s16_criteres()
-        self.s17_vllm()
         self.s18_vllm_schema()
         self.s19_gumbel_insertion()
         self.s20_gumbel_detection()
         self.s21_deployeur()
         self.s22_limites()
         self.s23_retenir()
+        self.s23b_questions_salle()
         self.s24_synthid()
         self.s25_questions()
 
@@ -1105,53 +1105,27 @@ class Watermarking(CraftSlide):
             counters[-1] = (cnt, ctr, scan)
         self.play(*anims, run_time=3.6)
         self.play(*[FadeOut(c[2]) for c in counters], run_time=0.3)
-        r1 = rich_line([("14 verts / 20  →  ", "n"), ("z = 4,65", "b"), ("  →  p ≈ 2·10⁻⁶ : tatoué", "n")], 16,
+        r1 = rich_line([("14 verts / 20, ", "n"), ("presque trois fois le hasard", "b"), (" : tatoué", "n")], 16,
                        BRIGHT_PURPLE, BRIGHT_PURPLE)
-        r2 = rich_line([("5 verts / 20  →  ", "n"), ("z = 0", "b"), ("  →  p = 0,5 : rien d'anormal", "n")], 16,
+        r2 = rich_line([("5 verts / 20, ", "n"), ("exactement le hasard", "b"), (" : rien d'anormal", "n")], 16,
                        GREY_NAVY, TEXT)
         r1.move_to([LFT + 0.05, top - ph - 0.32, 0], aligned_edge=LEFT)
         r2.move_to([RGT - pw + 0.05, top - ph - 0.32, 0], aligned_edge=LEFT)
         self.play(FadeIn(r1, shift=UP * 0.08), FadeIn(r2, shift=UP * 0.08))
         self.next_slide()
 
-        # -- le test statistique : loi normale
-        cx0, cy0, cw, ch = LFT + 0.6, -2.85, RGT - LFT - 1.2, 1.25
-        zmin, zmax = -3.2, 12.5
-
-        def P(z, d):
-            return np.array([cx0 + (z - zmin) / (zmax - zmin) * cw, cy0 + d / 0.4 * ch, 0])
-
-        def phi(z):
-            return math.exp(-z * z / 2) / math.sqrt(2 * math.pi)
-
-        zs = np.linspace(zmin, zmax, 160)
-        curve = VMobject(color=TEXT, stroke_width=3).set_points_smoothly([P(z, phi(z)) for z in zs])
-        axis = Line(P(zmin, 0), P(zmax, 0), color=TEXT, stroke_width=1.5)
-        cap = body("z d'un texte humain : loi normale N(0, 1)", 13, GREY_NAVY).move_to(P(zmin, 0.4) + UP * 0.15,
-                                                                                   aligned_edge=LEFT)
-        thr = DashedLine(P(4, 0), P(4, 0.3), color=BRIGHT_PURPLE, dash_length=0.07)
-        thr_l = body("seuil z = 4 (p ≈ 3·10⁻⁵)", 12, BRIGHT_PURPLE).next_to(thr, UP, buff=0.04)
-        zone = body("zone « tatoué »", 12, BRIGHT_PURPLE, weight=BOLD).move_to(P(5.0, 0.12))
-        self.play(Create(axis), Create(curve), FadeIn(cap), run_time=1.0)
-        self.play(Create(thr), FadeIn(thr_l), FadeIn(zone))
-        for z, lab, colr in ((0.0, "humain\nz = 0", GREY_NAVY), (4.65, "tatoué\nz = 4,65", BRIGHT_PURPLE)):
-            d = Dot(P(z, 0), radius=0.09, color=colr)
-            t = body(lab, 12, colr, weight=BOLD).next_to(d, DOWN, buff=0.08)
-            self.play(GrowFromCenter(d), FadeIn(t), run_time=0.5)
-        self.next_slide()
-        long_ = para("Plus le texte est long, plus l'écart se creuse : 200 tokens dont 120 verts → z ≈ 11,4, "
-                     "p ≈ 10⁻³⁰. Inversement, une paraphrase qui remplace des tokens dilue les verts.", 14, 5.4,
-                     BRIGHT_PURPLE, MEDIUM)
-        long_.move_to(P(6.3, 0.44), aligned_edge=UL)
-        dl = Dot(P(11.4, 0), radius=0.09, color=BRIGHT_PURPLE)
-        tl = body("200 tokens\nz ≈ 11,4", 12, BRIGHT_PURPLE, weight=BOLD).next_to(dl, DOWN, buff=0.08)
-        self.play(FadeIn(long_, shift=UP * 0.08), GrowFromCenter(dl), FadeIn(tl))
+        # -- ce qui renforce ou affaiblit la preuve
+        c1 = ccard(RGT - LFT, 1.2, "Plus le texte est long, plus la preuve est forte",
+                   "Sur quelques centaines de tokens, l'écart avec le hasard devient impossible à attribuer à la "
+                   "chance.", accent=True, tsize=18, size=15)
+        c1.move_to([(LFT + RGT) / 2, -2.2, 0])
+        self.play(FadeIn(c1, shift=UP * 0.1))
         self.next_slide(notes="Le détecteur n'a besoin que de la clé et du tokenizer. Pour chaque token, il recalcule "
                               "la liste verte à partir du token précédent, et regarde si le token y est. Sur le texte "
                               "tatoué : 14 verts sur 20 alors que le hasard en donne 5. Sur le texte humain : 5 sur 20, "
-                              "exactement le hasard. Le test z mesure l'écart : (14 − 5) / √(20 × 0,25 × 0,75) ≈ 4,65, "
-                              "soit une probabilité d'environ 2 sur un million que ce soit le hasard. Plus le texte est "
-                              "long, plus la preuve est forte ; une paraphrase dilue le signal.")
+                              "exactement le hasard. En coulisse, un test statistique mesure cet écart : ici, environ 2 "
+                              "chances sur un million que ce soit le hasard. Plus le texte est long, plus la preuve est "
+                              "forte.")
         for c in counters:
             self.remove(c[1])
 
@@ -1202,26 +1176,6 @@ class Watermarking(CraftSlide):
                               "s'opposent : un signal fort déforme davantage les sorties. D'où la piste de vLLM : "
                               "utiliser l'aléa de l'échantillonnage lui-même.")
 
-    # ---- 17 -----------------------------------------------------------------------------------------------
-    def s17_vllm(self):
-        self.stage("Le tatouage se fait dans le moteur d'inférence,\npas dans le modèle", kicker="En pratique")
-        stats = [("0", "poids du modèle modifiés : vLLM tatoue au moment de l'échantillonnage."),
-                 ("Clé + 4", "la clé secrète et les 4 derniers tokens suffisent à recalculer le bruit de chaque token."),
-                 ("≈ 0 %", "d'impact mesuré sur le débit : de −1,1 % à +2,0 % (Qwen3.5-27B).")]
-        cards = VGroup()
-        for i, (v, t) in enumerate(stats):
-            box = panel(4.2, 3.6, LAVANDE if i == 1 else TILE, BRIGHT_PURPLE if i == 1 else None)
-            col = VGroup(heading(v, 64, BRIGHT_PURPLE), para(t, 16, 3.5)).arrange(DOWN, aligned_edge=LEFT, buff=0.3)
-            col.move_to(box).align_to(box, LEFT).shift(RIGHT * 0.35)
-            cards.add(VGroup(box, col))
-        cards.arrange(RIGHT, buff=0.27).move_to([0, -0.55, 0])
-        for c in cards:
-            self.play(FadeIn(c[0]), FadeIn(c[1][0], scale=1.3), FadeIn(c[1][1], shift=UP * 0.1), run_time=0.6)
-        self.add(source("Source : blog vLLM, « Watermarking in vLLM », 24 septembre 2026"))
-        self.next_slide(notes="En production, le modèle n'est pas « tatoué ». Il produit ses logits comme d'habitude ; "
-                              "c'est le sampler de vLLM qui remplace le tirage aléatoire par un tirage pseudo-aléatoire "
-                              "indexé sur une clé. Implémentation Mistral et Red Hat, Model Runner v2, noyau GPU fusionné.")
-
     # ---- 18 -----------------------------------------------------------------------------------------------
     def s18_vllm_schema(self):
         self.stage("Où s'insère le tatouage dans vLLM", kicker="En pratique")
@@ -1236,22 +1190,94 @@ class Watermarking(CraftSlide):
         grow_.move_to([0, 0.95, 0])
         garr = VGroup(*[Arrow(a.get_right(), b.get_left(), buff=0.04, color=BRIGHT_PURPLE, stroke_width=3,
                               tip_length=0.13) for a, b in zip(gnodes[:-1], gnodes[1:])])
-        glab = tag_soft("Génération · serveur vLLM", True, 13).next_to(grow_, UP, buff=0.2).align_to(grow_, LEFT)
-        self.play(FadeIn(glab), LaggedStart(*[FadeIn(n, shift=UP * 0.1) for n in gnodes], lag_ratio=0.15),
-                  LaggedStart(*[GrowArrow(a) for a in garr], lag_ratio=0.15), run_time=1.5)
-        # un token traverse la chaîne ; la clé n'entre qu'au sampler
-        tokd = Dot(radius=0.11, color=TEXT).move_to(gnodes[0].get_bottom() + DOWN * 0.3)
-        self.play(FadeIn(tokd))
-        for n in gnodes[1:]:
-            tgt = n.get_bottom() + DOWN * 0.3
-            if n is gnodes[3]:
-                kk = key_icon(0.42).move_to(n.get_bottom() + DOWN * 0.3 + LEFT * 0.9)
-                self.play(tokd.animate.move_to(tgt), FadeIn(kk, shift=UP * 0.1), run_time=0.5)
-                self.play(tokd.animate.set_color(BRIGHT_PURPLE).scale(1.3), Indicate(n[0], color=BRIGHT_PURPLE,
-                                                                                      scale_factor=1.04), run_time=0.6)
-            else:
-                self.play(tokd.animate.move_to(tgt), run_time=0.45)
+        glab = tag_soft("Génération · serveur vLLM", True, 13).move_to([LFT, TOP - 0.1, 0], aligned_edge=UL)
+        self.play(FadeIn(glab))
+
+        # -- 1) propagation dans le réseau : le contexte traverse les couches jusqu'aux logits
+        cy = -0.75
+        prompt = VGroup(panel(2.2, 1.1, TILE), VGroup(head("Contexte", 16), para("« Le chat dort sur le… »", 13, 1.9)
+                                                      ).arrange(DOWN, buff=0.08))
+        prompt[1].move_to(prompt[0])
+        prompt.move_to([LFT + 1.1, cy, 0])
+        lx, counts, sp = [-3.85, -2.7, -1.55, -0.4], [4, 5, 5, 5], 0.55
+        layers = []
+        for x, n in zip(lx, counts):
+            layers.append(VGroup(*[Circle(radius=0.14, stroke_color=GREY_TEXT, stroke_width=2, fill_color=BLANC,
+                                          fill_opacity=1).move_to([x, cy + (n - 1) / 2 * sp - i * sp, 0])
+                                   for i in range(n)]))
+        edges = [VGroup(*[Line(u.get_center(), v.get_center(), color=RULE, stroke_width=1.2) for u in A for v in B])
+                 for A, B in zip(layers[:-1], layers[1:])]
+        net_lab = VGroup(head("Modèle", 17), body("poids inchangés", 12, TEXT_SOFT)).arrange(DOWN, buff=0.04)
+        net_lab.move_to([(lx[0] + lx[-1]) / 2, cy + 2 * sp + 0.6, 0])
+        out_lab = body("dernière couche", 11, GREY_NAVY).next_to(layers[-1], DOWN, buff=0.15)
+        self.play(FadeIn(prompt, shift=RIGHT * 0.1), FadeIn(net_lab),
+                  *[Create(e) for e in edges], *[FadeIn(L) for L in layers], run_time=1.0)
+        self.bring_to_front(*layers)
+        pulses = VGroup(*[Dot(prompt.get_right(), radius=0.06, color=BRIGHT_PURPLE) for _ in layers[0]])
+        self.play(*[pd.animate.move_to(n.get_center()) for pd, n in zip(pulses, layers[0])],
+                  *[n.animate.set_fill(LAVANDE).set_stroke(BRIGHT_PURPLE) for n in layers[0]], run_time=0.5)
+        self.remove(*pulses)
+        for k_, E in enumerate(edges):
+            self.play(LaggedStart(*[ShowPassingFlash(e.copy().set_stroke(BRIGHT_PURPLE, 2.5), time_width=0.7)
+                                    for e in E], lag_ratio=0.01),
+                      *[n.animate.set_fill(LAVANDE).set_stroke(BRIGHT_PURPLE) for n in layers[k_ + 1]], run_time=0.55)
+        # logits : un score par token du vocabulaire, en sortie de la dernière couche
+        toks = ["tapis", "lit", "sol", "canapé", "coussin"]
+        logit = [4.0, 3.4, 2.6, 2.2, 1.5]
+        noise = [0.3, 1.6, 0.5, 0.9, 0.2]
+        bx0, u = 1.3, 0.4
+        tl, bars = VGroup(), VGroup()
+        for n, t, v in zip(layers[-1], toks, logit):
+            y = n.get_center()[1]
+            tl.add(body(t, 14, TEXT).move_to([bx0 - 0.15, y, 0], aligned_edge=RIGHT))
+            bars.add(Rectangle(width=v * u, height=0.32, fill_color=LAVANDE, fill_opacity=1,
+                               stroke_color=BRIGHT_PURPLE, stroke_width=1.2).move_to([bx0, y, 0], aligned_edge=LEFT))
+        links = VGroup(*[Line(n.get_right(), t.get_left() + LEFT * 0.08, color=RULE, stroke_width=1.2)
+                         for n, t in zip(layers[-1], tl)])
+        lg_lab = VGroup(head("Logits", 17), body("un score par token", 12, TEXT_SOFT)).arrange(DOWN, buff=0.04)
+        lg_lab.move_to([bx0 + 0.6, net_lab.get_center()[1], 0])
+        self.play(FadeIn(out_lab), Create(links), FadeIn(tl), FadeIn(lg_lab),
+                  LaggedStart(*[GrowFromEdge(b_, LEFT) for b_ in bars], lag_ratio=0.12), run_time=1.0)
         self.next_slide()
+
+        # -- 2) Gumbel-max : le sampler ajoute à chaque logit un bruit rejouable avec la clé
+        kk = key_icon(0.42)
+        nz_lab = VGroup(kk, VGroup(head("+ bruit de Gumbel", 15, BRIGHT_PURPLE),
+                                   body("= PRF(clé, 4 derniers tokens, token)", 12, GREY_NAVY)
+                                   ).arrange(DOWN, aligned_edge=LEFT, buff=0.04)).arrange(RIGHT, buff=0.15)
+        nz_lab.move_to([bx0 + 1.2, cy - 2 * sp - 0.62, 0])
+        segs = VGroup(*[Rectangle(width=g * u, height=0.32, fill_color=BRIGHT_PURPLE, fill_opacity=1, stroke_width=0
+                                  ).move_to(b_.get_right(), aligned_edge=LEFT) for b_, g in zip(bars, noise)])
+        self.play(FadeIn(nz_lab, shift=UP * 0.1))
+        self.play(LaggedStart(*[GrowFromEdge(sg, LEFT) for sg in segs], lag_ratio=0.12), run_time=1.0)
+        self.next_slide()
+
+        # -- 3) argmax : le token au plus grand score est choisi
+        win = int(np.argmax([a_ + b_ for a_, b_ in zip(logit, noise)]))
+        box = SurroundingRectangle(VGroup(tl[win], bars[win], segs[win]), color=BRIGHT_PURPLE, buff=0.08,
+                                   corner_radius=0.08, stroke_width=2.5)
+        am = body("argmax", 13, BRIGHT_PURPLE, weight=BOLD).next_to(box, RIGHT, buff=0.12)
+        self.play(Create(box), FadeIn(am), tl[win].animate.set_color(BRIGHT_PURPLE))
+        outb = VGroup(panel(1.95, 1.1, LAVANDE, BRIGHT_PURPLE), VGroup(head("Texte tatoué", 16),
+                      body("« … sur le lit »", 13, BRIGHT_PURPLE)).arrange(DOWN, buff=0.1))
+        outb[1].move_to(outb[0])
+        outb.move_to([RGT - 0.98, cy, 0])
+        flying = tl[win].copy()
+        self.play(FadeIn(outb[0]), FadeIn(outb[1][0]))
+        self.play(flying.animate.move_to(outb[1][1]).set_opacity(0), FadeIn(outb[1][1]), run_time=0.7)
+        self.remove(flying)
+        recap = body("Le bruit est pseudo-aléatoire : avec la clé, on peut le recalculer et retrouver ce choix.",
+                     14, GREY_NAVY).move_to([0, BOT + 0.25, 0])
+        self.play(FadeIn(recap))
+        self.next_slide()
+
+        # -- vue d'ensemble : la chaîne de génération, puis la détection
+        gen = VGroup(prompt, *layers, *edges, net_lab, out_lab, links, tl, bars, lg_lab, nz_lab, segs, box, am, outb,
+                     recap)
+        self.play(FadeOut(gen), run_time=0.4)
+        grow_.move_to([0, 0.95, 0])
+        self.play(LaggedStart(*[FadeIn(n, shift=UP * 0.1) for n in gnodes], lag_ratio=0.12),
+                  LaggedStart(*[GrowArrow(a) for a in garr], lag_ratio=0.12), run_time=1.0)
 
         d_specs = [("Texte suspect", "", False), ("Tokenizer", "texte → tokens", False),
                    ("Scores recalculés", "avec la clé, contexte par contexte", False),
@@ -1526,6 +1552,45 @@ class Watermarking(CraftSlide):
         self.next_slide(notes="Quatre messages à garder. Le dernier est le plus opérationnel : le tatouage est une "
                               "fonctionnalité de la couche de service, qu'on active et qu'on pilote comme le reste de "
                               "l'infrastructure d'inférence.")
+
+    # ---- après la conclusion : les questions qu'on va forcément poser ---------------------------------------
+    def s23b_questions_salle(self):
+        self.stage("J'ai bien écouté, du coup…", kicker="Conclusion · Et vous ?")
+        qs = ["Mais… et s'il n'y a pas d'aléatoire ?\nGenre, j'ai une température à 0 ?",
+              "Mais avec le speculative decoding,\ncomment je fais ?"]
+        bubbles = []
+        for i, q in enumerate(qs):
+            txt = heading(q, size=24, color=TEXT if i == 0 else BRIGHT_PURPLE, line_spacing=1.0)
+            box = panel(txt.width + 0.9, txt.height + 0.7, TILE if i == 0 else LAVANDE,
+                        None if i == 0 else BRIGHT_PURPLE, radius=0.3)
+            txt.move_to(box)
+            avatar = VGroup(Circle(radius=0.32, fill_color=BLANC, fill_opacity=1,
+                                   stroke_color=GREY_TEXT if i == 0 else BRIGHT_PURPLE, stroke_width=2.5),
+                            head("?", 24, GREY_NAVY if i == 0 else BRIGHT_PURPLE))
+            g = VGroup(box, txt)
+            if i == 0:
+                g.move_to([LFT + 1.0, 0.85, 0], aligned_edge=LEFT)
+                c = box.get_corner(DL)
+                pts = [c + RIGHT * 0.45 + UP * 0.05, c + RIGHT * 1.05 + UP * 0.05, c + RIGHT * 0.2 + DOWN * 0.4]
+                avatar.move_to(c + LEFT * 0.3 + DOWN * 0.5)
+            else:
+                g.move_to([RGT - 1.0, -1.4, 0], aligned_edge=RIGHT)
+                c = box.get_corner(DR)
+                pts = [c + LEFT * 0.45 + UP * 0.05, c + LEFT * 1.05 + UP * 0.05, c + LEFT * 0.2 + DOWN * 0.4]
+                avatar.move_to(c + RIGHT * 0.3 + DOWN * 0.5)
+            tail = Polygon(*pts, fill_color=TILE if i == 0 else LAVANDE, fill_opacity=1,
+                           stroke_color=BRIGHT_PURPLE, stroke_width=0 if i == 0 else 2.2)
+            bubbles.append(VGroup(tail, box, txt, avatar))
+        for i, b in enumerate(bubbles):
+            self.play(FadeIn(b[3], scale=0.8), run_time=0.3)
+            self.play(FadeIn(VGroup(b[0], b[1]), shift=UP * 0.1, scale=0.96), run_time=0.4)
+            self.play(Write(b[2]), run_time=0.9)
+            self.wait(0.2)
+            self.next_slide(notes="" if i == 0 else
+                            "Deux questions qui reviennent à chaque fois. Température 0 : décodage glouton, il n'y a "
+                            "plus d'aléa à remplacer, donc rien à tatouer sans modifier les réponses. Décodage "
+                            "spéculatif : le brouillon et la vérification doivent rester cohérents ; vLLM utilise une "
+                            "clé pour chacun.")
 
     # ---- 24 -----------------------------------------------------------------------------------------------
     def s24_synthid(self):
