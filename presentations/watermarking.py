@@ -371,7 +371,7 @@ class Watermarking(CraftSlide):
     # ---- 5 ------------------------------------------------------------------------------------------------
     def s05_stegano(self):
         self.stage("Cacher le message, ou le rendre illisible", kicker="Introduction · Stéganographie")
-        msg = head("RENDEZ-VOUS À MINUIT", 30, BRIGHT_PURPLE).move_to([0, 1.55, 0])
+        msg = head("Cette nuit", 30, BRIGHT_PURPLE).move_to([0, 1.55, 0])
         self.play(Write(msg), run_time=1.0)
         self.next_slide()
 
@@ -428,8 +428,6 @@ class Watermarking(CraftSlide):
         self.stage("Et le tatouage ? aka watermark", kicker="Introduction · Watermarking")
         img = ImageMobject(os.path.join(ASSETS_WM, "tatouage.png")).set_height(5.1)
         img.move_to([LFT, (TOP + BOT) / 2, 0], aligned_edge=LEFT)
-        badge_ = tag_soft("Non, pas celui-là", size=14)
-        badge_.move_to(img.get_corner(DL) + RIGHT * 0.25 + UP * 0.25, aligned_edge=DL)
         x0 = img.get_right()[0] + 0.6
         wcol = RGT - x0
         lead = VGroup(
@@ -448,7 +446,6 @@ class Watermarking(CraftSlide):
         colr = VGroup(lead, pts).arrange(DOWN, aligned_edge=LEFT, buff=0.5)
         colr.move_to([x0, (TOP + BOT) / 2, 0], aligned_edge=LEFT)
         self.play(FadeIn(img, shift=RIGHT * 0.2), run_time=0.7)
-        self.play(FadeIn(badge_, scale=0.9), run_time=0.4)
         self.play(FadeIn(lead, shift=UP * 0.1))
         self.play(stagger(list(pts), lag=0.3, run_time=1.5))
         self.next_slide(notes="Clin d'œil sur la photo : ce n'est évidemment pas ce tatouage-là. Le tatouage "
@@ -540,7 +537,7 @@ class Watermarking(CraftSlide):
         self.play(FadeIn(lens, scale=0.8))
         self.play(dots.animate.set_color(BRIGHT_PURPLE).scale(1.0), *[d.animate.scale(2.2) for d in dots],
                   run_time=0.6)
-        verdict = tag_soft("p < 10⁻⁶ → tatoué", True, 15).next_to(VGroup(marked, lens), DOWN, buff=0.25)
+        verdict = tag_soft("Tatoué", True, 16).next_to(VGroup(marked, lens), DOWN, buff=0.25)
         self.play(FadeIn(verdict, shift=UP * 0.1))
         self.next_slide()
 
@@ -564,25 +561,23 @@ class Watermarking(CraftSlide):
         l2a = head("La question est :", 40, TEXT)
         l2b = head("à quel prix ?", 40, BRIGHT_PURPLE)
         l2 = VGroup(l2a, l2b).arrange(RIGHT, buff=0.25)
+        # illustration : l'Ecce Homo de Borja, « restauré » en 2012 — l'original est effacé, l'œuvre aussi
         st = VGroup(l1, l2).arrange(DOWN, aligned_edge=LEFT, buff=0.2)
         if st.width > 12.8:
             st.scale_to_fit_width(12.8)
-        st.move_to([LFT, 0.85, 0], aligned_edge=LEFT)
+        st.move_to([LFT, TOP - 0.15, 0], aligned_edge=UL)
+        img = ImageMobject(os.path.join(ASSETS_WM, "ecce_homo.png")).set_height(3.45)
+        img.next_to(st, DOWN, buff=0.35).set_x(0)
+        cap = body("Ecce Homo de Borja, avant et après « restauration » (2012)", 13, GREY_TEXT)
+        cap.next_to(img, DOWN, buff=0.1)
         self.play(Write(l1), run_time=1.2)
         self.play(FadeIn(l2a), run_time=0.4)
         self.play(FadeIn(l2b, scale=1.15), Create(Line(l2b.get_corner(DL) + DOWN * 0.08, l2b.get_corner(DR) +
                                                         DOWN * 0.08, color=ORANGE, stroke_width=6)), run_time=0.7)
-        self.next_slide()
-        cards = VGroup(
-            ccard(4.2, 1.9, "La qualité", "Bruit, compression forte, paraphrase : on efface la marque en abîmant le "
-                  "contenu."),
-            ccard(4.2, 1.9, "Le calcul", "Régénérer ou réécrire avec un autre modèle coûte du temps et de la "
-                  "puissance de calcul."),
-            ccard(4.2, 1.9, "Le savoir", "Sans la clé ni l'algorithme, on attaque à l'aveugle et on ne sait pas si "
-                  "l'on a réussi."),
-        ).arrange(RIGHT, buff=0.27).move_to([0, -1.85, 0])
-        self.play(stagger(list(cards), lag=0.25, run_time=1.4))
-        self.next_slide(notes="Il n'existe pas de tatouage impossible à retirer. Un bon tatouage rend l'attaque "
+        self.play(FadeIn(img, shift=LEFT * 0.2), FadeIn(cap), run_time=0.8)
+        self.next_slide(notes="L'Ecce Homo de Borja : on a bien « effacé » l'original… mais l'œuvre avec. C'est "
+                              "exactement le prix d'une suppression brutale. "
+                              "Il n'existe pas de tatouage impossible à retirer. Un bon tatouage rend l'attaque "
                               "coûteuse : dégrader le contenu, dépenser du calcul, ou connaître la clé. L'objectif est "
                               "de rendre la suppression plus chère que le bénéfice qu'on en tire.")
 

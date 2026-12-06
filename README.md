@@ -57,7 +57,7 @@ manim-slides convert BackFromICML renders/back_from_icml/back_from_icml.html --o
 
 | Présentation | Contenu de `renders/…/` |
 |---|---|
-| Watermarking | `Watermarking.mp4` (1080p60, ≈ 190 s, vidéo continue) ; `watermarking.html` + `watermarking_assets/` (présentation autonome, 52 étapes) |
+| Watermarking | `Watermarking.mp4` (1080p60, ≈ 190 s, vidéo continue) ; `watermarking.html` + `watermarking_assets/` (présentation autonome, 51 étapes) |
 | Back from ICML | `BackFromICML.mp4` (1080p60, ≈ 82 s, vidéo continue) ; `back_from_icml.html` + `back_from_icml_assets/` (présentation autonome, à ouvrir dans un navigateur) |
 
 ## Présentations
