@@ -569,7 +569,7 @@ class CraftSlide(Slide):
     # ---- types de slides ---------------------------------------------------
     def cover(self, title: str, subtitle: str = "", date: str = "", tagline: bool = False, notes: str = "",
               client: str | None = None, client_logo: str | None = None, meta: "str | Mobject | None" = None,
-              link: str | None = None, title_size: float = pt(45)):
+              link: str | None = None, title_size: float = pt(45), center_lines: bool = False):
         """Couverture : [logo client × logo Craft.AI] en haut, grand titre violet centré, ligne de contexte.
 
         `client`/`client_logo`, `meta`, `link` sont les éléments à adapter (surlignés en jaune dans le .pptx)."""
@@ -587,7 +587,11 @@ class CraftSlide(Slide):
         else:
             craft.set_width(SW * 0.25)
             items.append(craft.move_to([0, Y(32), 0]))
-        t = heading(title, size=title_size, color=BRIGHT_PURPLE, line_spacing=0.8)
+        if center_lines and "\n" in title:                    # chaque ligne centrée
+            t = VGroup(*[heading(l, size=title_size, color=BRIGHT_PURPLE) for l in title.split("\n")])
+            t.arrange(DOWN, buff=0.12)
+        else:
+            t = heading(title, size=title_size, color=BRIGHT_PURPLE, line_spacing=0.8)
         if t.width > 12.6:
             t.scale_to_fit_width(12.6)
         items.append(t.move_to([0, Y(53 if not (client or client_logo) else 49), 0]))
