@@ -1292,10 +1292,6 @@ class Watermarking(CraftSlide):
         self.play(FadeIn(dlab), LaggedStart(*[FadeIn(n, shift=UP * 0.1) for n in dnodes], lag_ratio=0.15),
                   LaggedStart(*[GrowArrow(a) for a in darr], lag_ratio=0.15), run_time=1.4)
         self.play(FadeIn(k2, shift=DOWN * 0.1))
-        impl = para("Implémentation : GPUWatermarkSampler dans le Model Runner v2, noyau GPU fusionné "
-                    "(PRF + Gumbel + argmax), masque par requête pour tatouer ou non.", 14, 12.8, GREY_NAVY)
-        impl.move_to([0, -3.05, 0])
-        self.play(FadeIn(impl))
         self.next_slide(notes="Ajouter un bruit de Gumbel aux logits puis prendre l'argmax revient exactement à "
                               "échantillonner selon le modèle. vLLM rend ce bruit reproductible avec une fonction "
                               "pseudo-aléatoire indexée par la clef, le contexte et le token. Détection : clef + "
